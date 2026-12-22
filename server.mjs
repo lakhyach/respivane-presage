@@ -11,6 +11,7 @@ let generation = 0;
 let state = { status: 'idle', rate: null, message: 'Camera is off.' };
 const assets = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
+  ['/mark.svg', ['public/mark.svg', 'image/svg+xml']],
   ['/app.js', ['public/app.js', 'text/javascript; charset=utf-8']],
   ['/style.css', ['public/style.css', 'text/css; charset=utf-8']],
   ['/engine.mjs', ['engine.mjs', 'text/javascript; charset=utf-8']],
@@ -111,7 +112,7 @@ const server = http.createServer(async (req, res) => {
   } catch { res.writeHead(500).end(); }
 });
 
-server.listen(port, host, () => console.log('PaceCanvas is available at http://' + host + ':' + port));
+server.listen(port, host, () => console.log('Veyra is available at http://' + host + ':' + port));
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, async () => {
     await stop();

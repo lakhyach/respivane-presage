@@ -3,51 +3,97 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101b24">
-  <title>PaceCanvas — Rhythm Loom</title>
+  <meta name="theme-color" content="#10171b">
+  <title>Veyra — Respiratory Field Studio</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <header class="masthead">
-    <a class="brand" href="/" aria-label="PaceCanvas home"><span class="mark">◈</span><span>PaceCanvas<small>INTERACTIVE STUDIO</small></span></a>
-    <span class="edition">SMARTSPECTRA LAB <i></i> 01 / RHYTHM LOOM</span>
+  <header class="mast">
+    <a class="brand" href="/" aria-label="Veyra home"><img src="/mark.svg" alt=""><span>VEYRA<small>FIELD SYSTEMS</small></span></a>
+    <div class="mast-title"><span class="hair"></span> RESPIRATORY FIELD STUDIO <span class="hair"></span></div>
+    <div class="clock"><span class="dot"></span><span id="clock">UTC</span></div>
   </header>
-  <main>
-    <section class="intro">
-      <div><p class="eyebrow">GENERATIVE EXPERIENCE / 001</p><h1>Rhythm Loom</h1>
-      <p class="subtitle">A living pattern shaped by your breathing rhythm. Catch the moving beat to weave a new layer.</p></div>
-      <div class="badge"><span class="dot"></span><span id="connection">CAMERA OFF</span></div>
-    </section>
-    <section class="studio" aria-label="Rhythm loom workspace">
-      <div class="art">
-        <div class="art-top"><span>FIG. 01 &nbsp; / &nbsp; LIVE FIELD</span><span id="mode">IDLE</span></div>
-        <canvas id="canvas" width="1200" height="760" aria-label="Generative rhythm visualization"></canvas>
-        <div class="art-bottom"><span>RHYTHM FIELD</span><span>● &nbsp; SYNTHESIS ENGINE</span></div>
+  <main class="console">
+    <aside class="rail left">
+      <section class="module">
+        <h2><i>01</i> Signal intake</h2>
+        <div class="tabs"><span id="sourceTab">CAMERA</span><span id="sampleTab">SAMPLE</span></div>
+        <dl><div><dt>Source</dt><dd id="source">Offline</dd></div><div><dt>Transport</dt><dd>Local SDK</dd></div><div><dt>Validation</dt><dd id="validation">Waiting</dd></div></dl>
+        <div class="meter" id="meter" aria-hidden="true"></div>
+      </section>
+      <section class="module">
+        <h2><i>02</i> Session log</h2>
+        <ol class="log" id="log" aria-label="Session activity"></ol>
+      </section>
+      <section class="module">
+        <h2><i>03</i> Signal history</h2>
+        <canvas id="trace" width="440" height="150" aria-label="Recent breathing rate trace"></canvas>
+        <div class="caption"><span>RECENT INPUT</span><span id="samples">00 SAMPLES</span></div>
+      </section>
+      <section class="module privacy">
+        <h2><i>04</i> Data boundary</h2>
+        <p>Camera access is opt-in. This studio keeps the latest rate in memory and does not store camera frames.</p>
+      </section>
+    </aside>
+    <section class="field">
+      <div class="field-head"><div><span class="eyebrow">FIELD / 001</span><h1>Respiratory field</h1></div><span class="status"><b></b><span id="connection">STANDBY</span></span></div>
+      <div class="progress"><span id="progress"></span></div>
+      <div class="viewport">
+        <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+        <div class="field-label top">VOLUME MAP <span> / XYZ</span></div>
+        <canvas id="canvas" width="1000" height="650" aria-label="Animated three-dimensional respiratory point field"></canvas>
+        <div class="field-label bottom"><span id="mode">STANDBY FIELD</span><span>PROJECTION / 3D</span></div>
       </div>
-      <aside class="panel">
-        <p class="eyebrow">SESSION CONTROL</p>
-        <h2>Signal console</h2>
-        <div class="reading"><span>BREATHING RATE</span><strong id="rate">—</strong><small>breaths / min</small></div>
-        <p id="message" role="status">Camera is off. Start a preview or give camera consent for a live session.</p>
-        <button id="consent" class="primary">Start live session <b>↗</b></button>
-        <button id="preview" class="secondary">Preview with sample rhythm</button>
-        <hr>
-        <div class="score"><span>WOVEN BANDS</span><strong id="score">00</strong></div>
-        <p id="feedback" role="status">Catch the ring at the center of its cycle.</p>
-        <button id="weave" class="secondary" disabled>Weave a band <kbd>Space</kbd></button>
-        <button id="record" class="secondary" disabled>Record live demo</button>
-        <button id="stop" class="text" disabled>End session</button>
-      </aside>
+      <div class="field-readout">
+        <div><span>FIELD SOURCE</span><strong id="readSource">OFFLINE</strong></div>
+        <div><span>PHASE WINDOW</span><strong>36–64%</strong></div>
+        <div><span>OUTPUT</span><strong>LOCAL CANVAS</strong></div>
+      </div>
+      <div class="timing"><div><span class="eyebrow">Timing window</span><strong id="feedback" role="status">Start a preview or live session.</strong></div>
+        <div class="track" aria-label="Timing window indicator"><span class="target"></span><span id="needle"></span></div></div>
+      <p class="notice">Interactive art experience · Not a medical device or diagnostic tool.</p>
     </section>
-    <footer><span>PACE / CANVAS</span><p>General interactive experience. No diagnosis or medical decisions. Camera starts only with your consent.</p></footer>
+    <aside class="rail right">
+      <section class="module">
+        <h2><i>05</i> Live telemetry</h2>
+        <div class="reading"><span>BREATHING RATE</span><strong id="rate">—</strong><small>breaths / min</small></div>
+        <div class="caption"><span>INPUT STATE</span><span id="quality">OFFLINE</span></div>
+        <div class="segments" id="segments" aria-hidden="true"></div>
+        <p id="message" role="status">Camera is off.</p>
+      </section>
+      <section class="module">
+        <h2><i>06</i> Field controls</h2>
+        <div class="controls">
+          <button id="consent" class="primary">Start live session <span>↗</span></button>
+          <button id="preview">Sample preview <span>▷</span></button>
+          <button id="weave" disabled>Weave band <span>SPACE</span></button>
+          <button id="record" disabled>Record live demo <span>●</span></button>
+          <button id="stop" disabled>End session <span>■</span></button>
+        </div>
+      </section>
+      <section class="module">
+        <h2><i>07</i> Field output</h2>
+        <div class="score"><strong id="score">00</strong><span>WOVEN BANDS</span></div>
+        <div class="band-grid" id="bands" aria-hidden="true"></div>
+        <p>Catch the indicator inside the center window to add a band.</p>
+      </section>
+      <section class="module">
+        <h2><i>08</i> System status</h2>
+        <div class="system"><span>SDK bridge</span><b id="bridge">READY</b></div>
+        <div class="system"><span>Camera</span><b id="camera">OFF</b></div>
+        <div class="system"><span>Recording</span><b id="recStatus">OFF</b></div>
+      </section>
+    </aside>
   </main>
+  <footer><span>VEYRA / FIELD SYSTEMS</span><span>SMARTSPECTRA INTEGRATION</span><span>LOCAL WORKSPACE · V1.0</span></footer>
   <dialog id="dialog">
     <form method="dialog">
-      <p class="eyebrow">CAMERA CONSENT</p><h2>Start a live session?</h2>
-      <p>SmartSpectra will access your local camera to estimate breathing rate. This app uses the latest rate in memory to animate the canvas. It does not save video or readings. SDK telemetry is disabled. Your API key is used to authenticate with Presage.</p>
+      <span class="eyebrow">Camera consent</span><h2>Start a live session?</h2>
+      <p>SmartSpectra will access your local camera to estimate breathing rate. Veyra uses the latest rate in memory to animate the field. The app does not save video or readings unless you explicitly record the canvas. SDK telemetry is disabled. Your API key authenticates with Presage.</p>
       <label><input id="agree" type="checkbox"> I consent to camera use for this session.</label>
-      <div class="actions"><button value="cancel" class="secondary">Cancel</button><button id="confirm" value="start" class="primary" disabled>Start camera</button></div>
+      <div class="actions"><button value="cancel">Cancel</button><button id="confirm" value="start" class="primary" disabled>Start camera</button></div>
     </form>
   </dialog>
 </body>

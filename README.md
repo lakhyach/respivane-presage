@@ -1,6 +1,6 @@
-# PaceCanvas · Rhythm Loom
+# Veyra · Respiratory Field Studio
 
-An interactive generative canvas for the Presage SmartSpectra SDK Challenge, Round Two. A live breathing-rate signal controls the speed of a moving timing ring. Press Space or select **Weave a band** near the center of its cycle to add a color to the pattern.
+Veyra is an interactive generative field studio for the Presage SmartSpectra SDK Challenge, Round Two. A live breathing-rate signal controls the speed of a moving timing ring. Press Space or select **Weave a band** near the center of its cycle to add a color to the pattern.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ An interactive generative canvas for the Presage SmartSpectra SDK Challenge, Rou
 4. Select **Start live session**, read the consent dialog, and explicitly consent. Allow camera access in the operating system if prompted.
 5. Wait for a usable signal. Use **End session** to release the camera.
 
-**Preview with sample rhythm** runs a clearly labeled synthetic interface preview without the SDK or camera. It does not qualify as a live challenge demonstration.
+**Sample preview** runs a clearly labeled synthetic interface preview without the SDK or camera. It does not qualify as a live challenge demonstration.
 
 ## SmartSpectra integration
 
