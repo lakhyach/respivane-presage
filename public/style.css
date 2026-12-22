@@ -163,3 +163,84 @@ dialog label{display:flex;gap:8px;align-items:center}.actions{display:flex;justi
 
 .tabs button{flex:1;text-align:center;font:9px var(--mono);padding:6px;border:1px solid var(--line);color:var(--dim);background:#101010}
 .tabs button.selected{color:var(--ink);border-color:var(--line-hi);background:#292929}
+
+/* Fit the three desktop workspaces to the viewport. Small screens retain natural scrolling. */
+@media(min-width:900px) and (min-height:600px){
+  html,body{height:100%;margin:0}
+  body{height:100dvh;min-height:0;overflow:hidden;display:grid;
+    grid-template-rows:54px auto minmax(0,1fr) 24px}
+  .mast{grid-row:1;min-height:0;height:54px;padding:5px 18px}
+  .view-heading{grid-row:2;width:100%;padding:5px 16px 2px;display:flex;
+    align-items:baseline;gap:12px}
+  .view-heading[hidden]{display:none}
+  .view-heading h1{font-size:clamp(18px,2.2vh,26px);margin:0}
+  .view-heading p{margin:0;font-size:12px}
+  .console,.console[data-view="field"],.console:not([data-view="field"]){
+    grid-row:3;width:100%;height:100%;min-height:0;min-width:0;
+    padding:8px 14px;gap:9px;align-items:stretch}
+  footer{grid-row:4;height:24px;padding:4px 16px;align-items:center}
+  .console[data-view="field"]{display:grid;grid-template-columns:minmax(185px,23%) minmax(0,1fr) minmax(185px,23%)}
+  .console[data-view="field"] .rail{min-height:0;min-width:0;gap:6px}
+  .console[data-view="field"] .rail.left{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+  .console[data-view="field"] .rail.right{grid-template-rows:auto auto auto minmax(0,1fr)}
+  .console[data-view="field"] .field,.console[data-view="session"] .field{
+    display:flex;flex-direction:column;min-height:0;min-width:0}
+  .console[data-view="field"] .viewport,.console[data-view="session"] .viewport{
+    flex:1 1 0;min-height:0}
+  .console[data-view="field"] #canvas,.console[data-view="session"] #canvas{
+    position:absolute;inset:0;width:100%;height:100%}
+  .console .module,.console .instrument{min-height:0}
+  .console[data-view="field"] .rail.left [data-panel="history"],
+  .console[data-view="signal"] [data-panel="history"]{display:flex;flex-direction:column}
+  .console[data-view="field"] #trace,.console[data-view="signal"] #trace{
+    flex:1;width:100%;height:0;min-height:0;max-height:none}
+  .console[data-view="signal"]{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    grid-template-areas:"intake telemetry system" "history processing privacy"}
+  .console[data-view="signal"] [data-panel]{order:0}
+  .console[data-view="signal"] [data-panel="intake"]{grid-area:intake}
+  .console[data-view="signal"] [data-panel="telemetry"]{grid-area:telemetry}
+  .console[data-view="signal"] [data-panel="system"]{grid-area:system}
+  .console[data-view="signal"] [data-panel="history"]{grid-area:history}
+  .console[data-view="signal"] [data-panel="processing"]{grid-area:processing}
+  .console[data-view="signal"] [data-panel="privacy"]{grid-area:privacy}
+  .console[data-view="session"]{
+    display:grid;grid-template-columns:minmax(0,2.2fr) minmax(230px,1fr);
+    grid-template-rows:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.65fr) minmax(0,.8fr)}
+  .console[data-view="session"] .field{grid-column:1;grid-row:1 / 5}
+  .console[data-view="session"] [data-panel="controls"]{grid-column:2;grid-row:1}
+  .console[data-view="session"] [data-panel="log"]{grid-column:2;grid-row:2}
+  .console[data-view="session"] [data-panel="privacy"]{grid-column:2;grid-row:3}
+  .console[data-view="session"] [data-panel="output"]{grid-column:2;grid-row:4}
+  .console:not([data-view="field"]) .module{padding:10px 12px}
+  .console[data-view="session"] .controls{gap:3px}
+  .console[data-view="session"] .controls button{padding:4px 8px;min-height:24px}
+  .console .field-head{flex:none}
+  .console .instruments,.console .field-readout,.console .notice{flex:none}
+}
+@media(min-width:900px) and (min-height:600px) and (max-height:740px){
+  .console,.console[data-view="field"],.console:not([data-view="field"]){gap:6px;padding:6px 10px}
+  .module,.console:not([data-view="field"]) .module{padding:6px 8px}
+  .module h2,.instrument h2{margin-bottom:4px}
+  .module p,.notice{font-size:10px;line-height:1.3}
+  .topology svg{width:46px}
+  .controls button{padding:4px 6px;min-height:22px}
+  .phase-dial canvas{width:42px}
+  .log li{padding:2px 0}
+  .reading{padding:4px}
+  .reading strong,.score strong{font-size:23px}
+}
+
+#canvas{cursor:grab;touch-action:none;outline-offset:-3px}
+#canvas.dragging{cursor:grabbing}
+.orbit-tools{position:absolute;top:7px;right:10px;z-index:3;display:flex;align-items:center;gap:7px;
+  color:var(--muted);font:9px var(--mono);letter-spacing:.02em}
+.orbit-tools button{font:9px var(--mono);padding:3px 6px;background:#171717;border-color:#454545;color:var(--ink)}
+@media(max-width:750px){.orbit-tools span{display:none}}
+@media(min-width:900px) and (min-height:600px){
+  .console[data-view="signal"]{
+    grid-template-rows:minmax(0,.9fr) minmax(0,.7fr) minmax(0,.7fr);
+    grid-template-areas:"intake telemetry system" "history history processing" "history history privacy"
+  }
+}

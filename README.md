@@ -12,6 +12,8 @@ Respivane turns a live camera-derived breathing-rate estimate into the tempo of 
 - Camera consent, session controls, live signal history and stale-signal handling.
 - Optional local WebM recording of the canvas for a challenge demonstration.
 - Responsive, black-and-silver console with keyboard controls and reduced-motion support.
+- Field, Signal and Session views fit desktop viewports of at least 900 × 600. Smaller screens scroll naturally to preserve readable controls.
+- Orbit the existing point field by dragging or using the arrow keys. Scroll or use +/− to zoom, and select **Reset view** or press 0 to restore the original view.
 
 ## Quick start
 
@@ -61,6 +63,8 @@ node --check public/app.js
 ```
 
 Automated tests cover parsing, tempo bounds and timing scores. Live capture requires a working camera, OS permission and valid API key. Sample preview and unit tests cannot establish that live capture works on a particular machine.
+
+The Signal view distinguishes a loaded API configuration from live SDK validation. Start a consented live session to verify the key and signal together. A rejected key or unauthorized metric is reported separately from camera errors. No camera is opened by the sample preview.
 
 ## Challenge submission
 

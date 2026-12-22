@@ -15,6 +15,50 @@ const resizeField=()=>{
 };
 new ResizeObserver(resizeField).observe(canvas);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const orbit={yaw:0,pitch:0,zoom:1,dirty:true};
+let drag=null;
+function changeOrbit(yaw=0,pitch=0,zoom=1){
+  orbit.yaw+=yaw;
+  orbit.pitch=Math.max(-1.15,Math.min(1.15,orbit.pitch+pitch));
+  orbit.zoom=Math.max(.7,Math.min(1.4,orbit.zoom*zoom));
+  orbit.dirty=true;
+}
+function resetOrbit(){
+  Object.assign(orbit,{yaw:0,pitch:0,zoom:1,dirty:true});
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(e.button!==0||drag)return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  canvas.setPointerCapture(e.pointerId);
+  canvas.classList.add('dragging');
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  changeOrbit((e.clientX-drag.x)*.008,(e.clientY-drag.y)*.008);
+  drag.x=e.clientX;drag.y=e.clientY;
+});
+function endDrag(e){
+  if(drag?.id!==e.pointerId)return;
+  drag=null;canvas.classList.remove('dragging');
+}
+canvas.addEventListener('pointerup',endDrag);
+canvas.addEventListener('pointercancel',endDrag);
+canvas.addEventListener('lostpointercapture',endDrag);
+canvas.addEventListener('wheel',e=>{
+  if(e.ctrlKey)return;
+  e.preventDefault();
+  changeOrbit(0,0,Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.002));
+},{passive:false});
+canvas.addEventListener('keydown',e=>{
+  const actions={
+    ArrowLeft:()=>changeOrbit(-.12),ArrowRight:()=>changeOrbit(.12),
+    ArrowUp:()=>changeOrbit(0,-.12),ArrowDown:()=>changeOrbit(0,.12),
+    '+':()=>changeOrbit(0,0,1.1),'=':()=>changeOrbit(0,0,1.1),
+    '-':()=>changeOrbit(0,0,1/1.1),'0':resetOrbit
+  };
+  if(actions[e.key]){e.preventDefault();actions[e.key]()}
+});
+$('resetOrbit').addEventListener('click',resetOrbit);
 let server = { status: 'idle', rate: null, message: 'Camera is off.' };
 let preview = false, score = 0, phase = 0, last = 0, lastSignal = 0, frame = 0;
 let recorder = null, recording = false, chunks = [], lastSample = 0, lastLabel = '';
@@ -98,6 +142,7 @@ function render() {
   $('camera').textContent=busy?'ON':'OFF'; $('recStatus').textContent=recording?'ON':'OFF';
   $('bridge').textContent=events.readyState===EventSource.OPEN?'CONNECTED':'RECONNECTING';
   $('config').textContent=typeof server.configured==='boolean'?(server.configured?'LOADED':'MISSING'):'UNKNOWN';
+  $('auth').textContent=(server.auth||'unverified').toUpperCase();
   $('pipelineState').textContent=preview?'SAMPLE':isLive?'LIVE':busy?'CONNECTING':'STANDBY';
   $('tempo').textContent=running?visualTempo(preview?12:server.rate).toFixed(1)+' CYC/MIN':'OFF';
   $('outputRead').textContent=score+' BANDS / LOCAL';
@@ -178,7 +223,8 @@ function field(t){
     ctx.stroke();
   }
   const pulse=active()?Math.sin(phase*Math.PI*2)*.045:0;
-  const turn=t*.085, ct=Math.cos(turn),st=Math.sin(turn);
+  const turn=t*.085+orbit.yaw, ct=Math.cos(turn),st=Math.sin(turn);
+  const cp=Math.cos(orbit.pitch),sp=Math.sin(orbit.pitch);
   // Compensate for the viewport aspect ratio so the projected volume stays round.
   const aspect=Math.min(1.2,fieldAspect*1000/800);
   const groups=Array.from({length:9},()=>[]);
@@ -186,8 +232,9 @@ function field(t){
     const ripple=1+.13*Math.sin(3*u+2*v+t*.42)+.075*Math.cos(5*u-3*v-t*.27)+.025*Math.sin(7*u+4*v+t*.18)+pulse;
     const x0=sx*ripple*(1-.16*sy)+.10*sy*sy, y0=sy*ripple, z0=sz*ripple;
     const x=x0*ct+z0*st,z=-x0*st+z0*ct;
-    const yy=y0*.88-z*.28, zz=y0*.28+z*.88;
-    const px=cx+x*405*aspect*(1+zz*.09)+jx*.65,py=cy+yy*300*(1+zz*.09)+jy*.65;
+    const yBase=y0*.88-z*.28,zBase=y0*.28+z*.88;
+    const yy=yBase*cp-zBase*sp,zz=yBase*sp+zBase*cp;
+    const px=cx+x*405*aspect*orbit.zoom*(1+zz*.09)+jx*.65,py=cy+yy*300*orbit.zoom*(1+zz*.09)+jy*.65;
     const depth=zz>.35?2:zz>-.35?1:0;
     const tint=sy<-.25&&Math.sin(u*2-v*2+t*.15)>-.5?2:sy>.15?0:1;
     groups[depth*3+tint].push(px,py);
@@ -250,7 +297,9 @@ function draw(t){
   if(active())phase=(phase+dt*visualTempo(preview?12:server.rate)/60)%1;
   $('needle').style.left=(phase*100)+'%';
   if(preview)sample(12);
-  if(document.querySelector('.console').dataset.view!=='signal'&&(!reduced.matches||frame===0))field(reduced.matches?0:t/1000);
+  if(document.querySelector('.console').dataset.view!=='signal'&&(!reduced.matches||orbit.dirty)){
+    field(reduced.matches?0:t/1000);orbit.dirty=false;
+  }
   drawDial();drawScope();
   frame++;requestAnimationFrame(draw);
 }

@@ -24,29 +24,29 @@
   </div>
   <main class="console" data-view="field">
     <aside class="rail left" aria-label="Signal instrumentation">
-      <section class="module" data-views="signal">
+      <section class="module" data-views="signal" data-panel="intake">
         <h2><i>01</i> Signal intake <small>INPUT</small></h2>
         <div class="tabs" aria-label="Input source"><button id="sourceTab" type="button">CAMERA</button><button id="sampleTab" type="button">SAMPLE</button></div>
         <dl><div><dt>Source</dt><dd id="source">Offline</dd></div><div><dt>Transport</dt><dd>Local SDK</dd></div><div><dt>Validation</dt><dd id="validation">Waiting</dd></div></dl>
         <div class="meter" id="meter" aria-hidden="true"></div>
       </section>
-      <section class="module" data-views="session">
+      <section class="module" data-views="session" data-panel="log">
         <h2><i>02</i> Session log <small>UTC</small></h2>
         <ol class="log" id="log" aria-label="Session activity"></ol>
       </section>
-      <section class="module" data-views="signal">
+      <section class="module" data-views="signal" data-panel="history">
         <h2><i>03</i> Signal history <small>RATE</small></h2>
         <canvas id="trace" width="440" height="150" aria-label="Recent breathing rate trace"></canvas>
         <div class="caption"><span>RECENT INPUT</span><span id="samples">00 SAMPLES</span></div>
       </section>
-      <section class="module" data-views="signal">
+      <section class="module" data-views="signal" data-panel="processing">
         <h2><i>04</i> Processing path <small>ROUTE</small></h2>
         <div class="route"><span>01 / Capture</span><b id="routeCapture">OFF</b></div>
         <div class="route"><span>02 / Decode</span><b id="routeDecode">WAIT</b></div>
         <div class="route"><span>03 / Map tempo</span><b id="routeMap">WAIT</b></div>
         <div class="route"><span>04 / Render field</span><b id="routeRender">IDLE</b></div>
       </section>
-      <section class="module privacy" data-views="signal session">
+      <section class="module privacy" data-views="signal session" data-panel="privacy">
         <h2><i>05</i> Data boundary <small>LOCAL</small></h2>
         <p>Camera access is opt-in. The latest rate stays in memory. Camera frames are not stored by this app.</p>
       </section>
@@ -57,10 +57,14 @@
       <div class="viewport">
         <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
         <div class="field-label top">VOLUME MAP <span>/ XYZ</span></div>
-        <canvas id="canvas" width="1000" height="650" aria-label="Animated three-dimensional respiratory point field"></canvas>
+        <canvas id="canvas" width="1000" height="650" tabindex="0" role="img" aria-label="Interactive three-dimensional respiratory point field. Drag or use arrow keys to orbit, plus and minus to zoom, and zero to reset." aria-describedby="orbitHelp"></canvas>
         <div class="annotation input-note"><span>INPUT</span><b id="fieldInput">OFFLINE</b></div>
         <div class="annotation output-note"><span>OUTPUT</span><b>POINT FIELD</b></div>
         <div class="field-label bottom"><span id="mode">STANDBY FIELD</span><span>PROJECTION / 3D</span></div>
+        <div class="orbit-tools">
+          <span id="orbitHelp">Drag to orbit · Scroll to zoom</span>
+          <button id="resetOrbit" type="button" aria-label="Reset 3D view">Reset view</button>
+        </div>
       </div>
       <div class="instruments">
         <section class="instrument timing">
@@ -86,14 +90,14 @@
       <p class="notice">Interactive art experience · Not a medical device or diagnostic tool.</p>
     </section>
     <aside class="rail right" aria-label="Session instrumentation">
-      <section class="module" id="telemetry" tabindex="-1" data-views="signal">
+      <section class="module" id="telemetry" tabindex="-1" data-views="signal" data-panel="telemetry">
         <h2><i>09</i> Live telemetry <small>SIGNAL</small></h2>
         <div class="reading"><span>BREATHING RATE</span><strong id="rate">—</strong><small>breaths / min</small></div>
         <div class="caption"><span>INPUT STATE</span><span id="quality">OFFLINE</span></div>
         <div class="segments" id="segments" aria-hidden="true"></div>
         <p id="message" role="status">Camera is off.</p>
       </section>
-      <section class="module" data-views="signal">
+      <section class="module" data-views="signal" data-panel="system">
         <h2><i>10</i> System status <small>LOCAL</small></h2>
         <div class="topology">
           <svg viewBox="0 0 110 94" aria-hidden="true">
@@ -113,10 +117,11 @@
         </div>
         <div class="system"><span>SDK bridge</span><b id="bridge">READY</b></div>
         <div class="system"><span>API configuration</span><b id="config">UNKNOWN</b></div>
+        <div class="system"><span>Live SDK validation</span><b id="auth">UNVERIFIED</b></div>
         <div class="system"><span>Camera</span><b id="camera">OFF</b></div>
         <div class="system"><span>Recording</span><b id="recStatus">OFF</b></div>
       </section>
-      <section class="module" id="controls" tabindex="-1" data-views="session">
+      <section class="module" id="controls" tabindex="-1" data-views="session" data-panel="controls">
         <h2><i>11</i> Field controls <small>ACTIONS</small></h2>
         <div class="controls">
           <button id="consent" class="primary">Start live session <span>↗</span></button>
@@ -126,7 +131,7 @@
           <button id="stop" disabled>End session <span>■</span></button>
         </div>
       </section>
-      <section class="module" data-views="session">
+      <section class="module" data-views="session" data-panel="output">
         <h2><i>12</i> Field output <small>RESULT</small></h2>
         <div class="score"><strong id="score">00</strong><span>WOVEN BANDS</span></div>
         <div class="band-grid" id="bands" aria-hidden="true"></div>

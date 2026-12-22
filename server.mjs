@@ -10,7 +10,7 @@ let starting = false;
 let generation = 0;
 let lastSignalAt = 0;
 const configured = Boolean(process.env.SMARTSPECTRA_API_KEY?.trim());
-let state = { status: 'idle', rate: null, message: 'Camera is off.', configured };
+let state = { status: 'idle', rate: null, message: 'Camera is off.', configured, auth: 'unverified' };
 const assets = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
   ['/mark.svg', ['public/mark.svg', 'image/svg+xml']],
@@ -45,9 +45,9 @@ async function start() {
   }
   starting = true;
   const ticket = ++generation;
-  broadcast({ status: 'starting', rate: null, message: 'Starting the SmartSpectra camera…' });
+  broadcast({ status: 'starting', rate: null, auth: 'checking', message: 'Starting the SmartSpectra camera…' });
   try {
-    const { SmartSpectraSDK, CameraSelection, breathingMetrics, decodeMetrics } =
+    const { SmartSpectraSDK, CameraSelection, breathingMetrics, decodeMetrics, SmartSpectraErrorCode } =
       await import('@smartspectra/node-sdk');
     if (ticket !== generation) return;
     const session = new SmartSpectraSDK({
@@ -61,23 +61,28 @@ async function start() {
       const rate = readBreathingRate(decodeMetrics(buffer));
       if (rate !== null) {
         lastSignalAt = Date.now();
-        broadcast({ status: 'live', rate, message: 'Live SmartSpectra breathing signal.' });
+        broadcast({ status: 'live', rate, auth: 'verified', message: 'Live SmartSpectra breathing signal.' });
       }
     });
     session.on('validationStatus', () => {
       if (sdk === session && state.rate === null)
         broadcast({ status: 'starting', message: 'Waiting for a usable signal. Keep your upper body in view and use even lighting.' });
     });
-    session.on('error', () => {
+    session.on('error', (code) => {
       if (sdk === session) {
-        void stop().then(() => broadcast({ status: 'error', rate: null, message: 'SmartSpectra could not read the camera. Check the key, camera permission and lighting.' }));
+        const rejected = code === SmartSpectraErrorCode.kAuthenticationFailed ||
+          code === SmartSpectraErrorCode.kMetricNotAuthorized;
+        void stop().then(() => broadcast({ status: 'error', rate: null,
+          auth: rejected ? 'rejected' : 'unverified',
+          message: rejected ? 'SmartSpectra rejected the key or breathing metric. Check your developer account and key.' :
+            'SmartSpectra could not read the camera. Check camera permission and lighting.' }));
       }
     });
     session.useCamera(CameraSelection.default);
     session.start();
   } catch {
     await stop();
-    broadcast({ status: 'error', rate: null, message: 'Unable to start SmartSpectra. Check SDK installation, API key and camera access.' });
+    broadcast({ status: 'error', rate: null, auth: 'unverified', message: 'Unable to start SmartSpectra. Check SDK installation, API key and camera access.' });
   } finally {
     starting = false;
   }
