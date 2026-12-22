@@ -1,10 +1,17 @@
 {
-  "name": "veyra",
+  "name": "respivane",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "A consent-first breathing-responsive generative canvas",
-  "scripts": { "start": "node --env-file-if-exists=.env server.mjs", "test": "node --test" },
-  "engines": { "node": ">=20" },
-  "dependencies": { "@smartspectra/node-sdk": "3.5.0" }
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.9.0"
+  },
+  "dependencies": {
+    "@smartspectra/node-sdk": "3.5.0"
+  }
 }

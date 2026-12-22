@@ -8,7 +8,9 @@ const clients = new Set();
 let sdk = null;
 let starting = false;
 let generation = 0;
-let state = { status: 'idle', rate: null, message: 'Camera is off.' };
+let lastSignalAt = 0;
+const configured = Boolean(process.env.SMARTSPECTRA_API_KEY?.trim());
+let state = { status: 'idle', rate: null, message: 'Camera is off.', configured };
 const assets = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
   ['/mark.svg', ['public/mark.svg', 'image/svg+xml']],
@@ -25,6 +27,7 @@ function broadcast(next) {
 
 async function stop() {
   generation++;
+  lastSignalAt = 0;
   const current = sdk;
   sdk = null;
   if (current) {
@@ -36,7 +39,7 @@ async function stop() {
 
 async function start() {
   if (sdk || starting) return;
-  if (!process.env.SMARTSPECTRA_API_KEY) {
+  if (!configured) {
     broadcast({ status: 'error', rate: null, message: 'Configure SMARTSPECTRA_API_KEY in .env and restart the server.' });
     return;
   }
@@ -56,7 +59,10 @@ async function start() {
     session.on('metrics', (buffer) => {
       if (sdk !== session) return;
       const rate = readBreathingRate(decodeMetrics(buffer));
-      if (rate !== null) broadcast({ status: 'live', rate, message: 'Live SmartSpectra breathing signal.' });
+      if (rate !== null) {
+        lastSignalAt = Date.now();
+        broadcast({ status: 'live', rate, message: 'Live SmartSpectra breathing signal.' });
+      }
     });
     session.on('validationStatus', () => {
       if (sdk === session && state.rate === null)
@@ -76,6 +82,14 @@ async function start() {
     starting = false;
   }
 }
+
+// Do not replay a stale reading to a newly connected browser.
+const freshnessCheck = setInterval(() => {
+  if (sdk && state.status === 'live' && Date.now() - lastSignalAt >= 20_000) {
+    broadcast({ status: 'starting', rate: null, message: 'Signal is stale. Check lighting and camera position.' });
+  }
+}, 1000);
+freshnessCheck.unref();
 
 const server = http.createServer(async (req, res) => {
   const allowedHosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
@@ -112,7 +126,7 @@ const server = http.createServer(async (req, res) => {
   } catch { res.writeHead(500).end(); }
 });
 
-server.listen(port, host, () => console.log('Veyra is available at http://' + host + ':' + port));
+server.listen(port, host, () => console.log('Respivane is available at http://' + host + ':' + port));
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, async () => {
     await stop();

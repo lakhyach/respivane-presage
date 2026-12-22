@@ -1,38 +1,90 @@
-# Veyra · Respiratory Field Studio
+# Respivane
 
-Veyra is an interactive generative field studio for the Presage SmartSpectra SDK Challenge, Round Two. A live breathing-rate signal controls the speed of a moving timing ring. Press Space or select **Weave a band** near the center of its cycle to add a color to the pattern.
+**A consent-first, breathing-responsive generative art studio built with Presage SmartSpectra.**
 
-## Requirements
+Respivane turns a live camera-derived breathing-rate estimate into the tempo of an interactive 3D point field. Players time a button press to the moving phase window to weave a band into the field. The experience is creative entertainment and is not a medical device.
 
-- Node.js 22 or newer and npm
-- A supported camera and operating system (Windows x64, macOS Apple Silicon, or supported Linux)
-- A SmartSpectra developer API key
+## Features
 
-## Run locally
+- Live SmartSpectra breathing-rate input controls animation tempo.
+- A timing interaction with visible phase feedback and locally generated bands.
+- An explicitly labeled sample mode for exploring without a camera or API key.
+- Camera consent, session controls, live signal history and stale-signal handling.
+- Optional local WebM recording of the canvas for a challenge demonstration.
+- Responsive, black-and-silver console with keyboard controls and reduced-motion support.
 
-1. Run `npm ci`.
-2. Copy `.env.example` to `.env` and set `SMARTSPECTRA_API_KEY` to your own key. Never commit this file.
-3. Run `npm start` and open http://127.0.0.1:4173.
-4. Select **Start live session**, read the consent dialog, and explicitly consent. Allow camera access in the operating system if prompted.
-5. Wait for a usable signal. Use **End session** to release the camera.
+## Quick start
 
-**Sample preview** runs a clearly labeled synthetic interface preview without the SDK or camera. It does not qualify as a live challenge demonstration.
+Requirements are Node.js 22.9 or newer, npm, a supported camera and a SmartSpectra developer API key. Node 24 LTS is recommended by the SDK. The SDK supports Windows x64, macOS Apple Silicon, and Linux x64/ARM64 with glibc 2.35 or newer.
 
-## SmartSpectra integration
+```bash
+npm ci
+```
 
-The local Node process starts `SmartSpectraSDK` only after consent. It requests `breathingMetrics`, decodes the SDK's metrics event, and sends the latest breathing rate to the local browser over server-sent events. The browser uses it to set animation tempo; timing scores measure interaction timing only. Missing or stale readings disable play. The app never treats breathing rate as a diagnosis or measure of performance.
+Copy `.env.example` to `.env` and set `SMARTSPECTRA_API_KEY` to your own key. Keep the file private. The SDK packages can be several hundred MB because they include native runtimes for multiple platforms.
+
+```bash
+npm start
+```
+
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Select **Start live session**, read the consent notice, check the consent box and start the camera. Wait for a signal, then select **Weave band** or press Space when the indicator enters the center window. Select **End session** to release the camera. **Sample preview** works without camera access and is always labeled simulated.
+
+Set `PORT` in the environment to use a different local port. Restart the server after changing configuration.
+
+## How it works
+
+```mermaid
+flowchart LR
+  C[Local camera] --> S[SmartSpectra Node SDK]
+  S -->|Breathing metrics| N[Local Node server]
+  N -->|Server-sent events| B[Browser console]
+  B --> F[Tempo and interactive point field]
+  F --> R[Optional local canvas recording]
+```
+
+The SDK runs in the local Node process. The browser receives the latest rate through a loopback event stream. Tempo is bounded for playability without changing the displayed measurement. The app stops using a signal after 20 seconds without a valid update.
 
 ## Consent and data handling
 
-The app shows a consent dialog before opening the local camera. Camera frames are processed by the SDK in the local process. This application does not save frames or readings to disk or send them to an external application service. The rate exists temporarily in memory and is cleared when the session ends. SmartSpectra uses the developer key for authentication with Presage. SDK telemetry is explicitly disabled with `enableTelemetry: false`. Review the [SDK privacy documentation](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) for provider behavior and limitations. No optional AI service is used.
-
-**Record live demo** records only the canvas into a local WebM download. Recording is opt-in, stops when the signal becomes unavailable, and does not include camera video or the numeric breathing rate. The recording shows the live indicator and interactive response. Review it before sharing publicly.
+- Camera capture starts only after explicit consent in the app. End the session to stop capture.
+- The app does not persist camera frames or breathing readings. The current reading is held in server memory, and a short history is kept in browser memory until the session is reset or the page is closed.
+- SmartSpectra authenticates with the developer API key. The app sets `enableTelemetry: false` to disable SDK session and device-readiness telemetry. Review the [Presage privacy documentation](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) for provider data practices and retention.
+- Recording is opt-in and downloads the canvas as a local WebM file. It does not record camera video or audio. Review the file before sharing it.
+- No optional AI service is integrated. Do not enter or publish another person's biometric data.
 
 ## Verification
 
-Run `npm test` for signal parsing, tempo mapping and scoring tests. A real camera and valid key are required to verify live SDK capture. No synthetic preview is presented as live data.
+```bash
+npm test
+node --check server.mjs
+node --check public/app.js
+```
+
+Automated tests cover parsing, tempo bounds and timing scores. Live capture requires a working camera, OS permission and valid API key. Sample preview and unit tests cannot establish that live capture works on a particular machine.
+
+## Challenge submission
+
+See [the submission checklist](docs/CHALLENGE_SUBMISSION.md). The [Round Two rules](https://dev.to/page/presage-2026-12-09-contest-rules) require a published DEV submission, public repository, live SDK signal and demonstration video. This repository alone is not a submitted entry.
+
+## Troubleshooting
+
+- **API configuration missing** — check the name in `.env` and restart the server.
+- **No live signal** — check camera permissions, lighting, camera framing and the SDK key. Close other applications using the camera.
+- **Native runtime fails to load** — check the supported platform and Linux glibc version, then reinstall with `npm ci`.
+- **Recording unavailable** — use a browser with Canvas CaptureStream and MediaRecorder WebM support.
+
+## Project layout
+
+```text
+server.mjs           Local SDK session, HTTP and event stream
+engine.mjs           Signal parsing, tempo and timing logic
+public/              Console UI, canvas renderer and brand mark
+test/                Node test suite
+docs/                Challenge readiness and submission guidance
+```
 
 ## References
 
-- [Challenge rules](https://dev.to/page/presage-2026-12-09-contest-rules)
-- [SmartSpectra Node.js SDK](https://presagetech.com/docs/smartspectra-sdk/nodejs)
+- [Presage SmartSpectra Node.js metrics](https://presagetech.com/docs/smartspectra-sdk/nodejs/metrics)
+- [SmartSpectra SDK privacy](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy)
+- [DEV challenge page](https://dev.to/challenges/presage-2026-12-09)

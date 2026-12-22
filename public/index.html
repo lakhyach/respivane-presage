@@ -2,69 +2,122 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#10171b">
-  <title>Veyra — Respiratory Field Studio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Respivane — Respiratory Field Studio</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header class="mast">
-    <a class="brand" href="/" aria-label="Veyra home"><img src="/mark.svg" alt=""><span>VEYRA<small>FIELD SYSTEMS</small></span></a>
-    <div class="mast-title"><span class="hair"></span> RESPIRATORY FIELD STUDIO <span class="hair"></span></div>
-    <div class="clock"><span class="dot"></span><span id="clock">UTC</span></div>
+    <a class="brand" href="#field" aria-label="Respivane field"><img src="/mark.svg" alt=""><span>RESPIVANE<small>FIELD SYSTEMS / 01</small></span></a>
+    <div class="mast-title"><i></i><strong>RESPIRATORY FIELD STUDIO</strong><i></i></div>
+    <nav class="nav" aria-label="Console sections">
+      <a href="#field" aria-current="location">Field</a><a href="#telemetry">Signal</a><a href="#controls">Session</a>
+    </nav>
   </header>
-  <main class="console">
-    <aside class="rail left">
-      <section class="module">
-        <h2><i>01</i> Signal intake</h2>
-        <div class="tabs"><span id="sourceTab">CAMERA</span><span id="sampleTab">SAMPLE</span></div>
+  <div class="view-heading" id="viewHeading" hidden>
+    <span class="eyebrow" id="viewEyebrow"></span>
+    <h1 id="viewTitle"></h1>
+    <p id="viewDescription"></p>
+  </div>
+  <main class="console" data-view="field">
+    <aside class="rail left" aria-label="Signal instrumentation">
+      <section class="module" data-views="signal">
+        <h2><i>01</i> Signal intake <small>INPUT</small></h2>
+        <div class="tabs" aria-label="Input source"><button id="sourceTab" type="button">CAMERA</button><button id="sampleTab" type="button">SAMPLE</button></div>
         <dl><div><dt>Source</dt><dd id="source">Offline</dd></div><div><dt>Transport</dt><dd>Local SDK</dd></div><div><dt>Validation</dt><dd id="validation">Waiting</dd></div></dl>
         <div class="meter" id="meter" aria-hidden="true"></div>
       </section>
-      <section class="module">
-        <h2><i>02</i> Session log</h2>
+      <section class="module" data-views="session">
+        <h2><i>02</i> Session log <small>UTC</small></h2>
         <ol class="log" id="log" aria-label="Session activity"></ol>
       </section>
-      <section class="module">
-        <h2><i>03</i> Signal history</h2>
+      <section class="module" data-views="signal">
+        <h2><i>03</i> Signal history <small>RATE</small></h2>
         <canvas id="trace" width="440" height="150" aria-label="Recent breathing rate trace"></canvas>
         <div class="caption"><span>RECENT INPUT</span><span id="samples">00 SAMPLES</span></div>
       </section>
-      <section class="module privacy">
-        <h2><i>04</i> Data boundary</h2>
-        <p>Camera access is opt-in. This studio keeps the latest rate in memory and does not store camera frames.</p>
+      <section class="module" data-views="signal">
+        <h2><i>04</i> Processing path <small>ROUTE</small></h2>
+        <div class="route"><span>01 / Capture</span><b id="routeCapture">OFF</b></div>
+        <div class="route"><span>02 / Decode</span><b id="routeDecode">WAIT</b></div>
+        <div class="route"><span>03 / Map tempo</span><b id="routeMap">WAIT</b></div>
+        <div class="route"><span>04 / Render field</span><b id="routeRender">IDLE</b></div>
+      </section>
+      <section class="module privacy" data-views="signal session">
+        <h2><i>05</i> Data boundary <small>LOCAL</small></h2>
+        <p>Camera access is opt-in. The latest rate stays in memory. Camera frames are not stored by this app.</p>
       </section>
     </aside>
-    <section class="field">
+    <section class="field" id="field" tabindex="-1">
       <div class="field-head"><div><span class="eyebrow">FIELD / 001</span><h1>Respiratory field</h1></div><span class="status"><b></b><span id="connection">STANDBY</span></span></div>
-      <div class="progress"><span id="progress"></span></div>
+      <div class="progress" aria-hidden="true"><span id="progress"></span></div>
       <div class="viewport">
         <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
-        <div class="field-label top">VOLUME MAP <span> / XYZ</span></div>
+        <div class="field-label top">VOLUME MAP <span>/ XYZ</span></div>
         <canvas id="canvas" width="1000" height="650" aria-label="Animated three-dimensional respiratory point field"></canvas>
+        <div class="annotation input-note"><span>INPUT</span><b id="fieldInput">OFFLINE</b></div>
+        <div class="annotation output-note"><span>OUTPUT</span><b>POINT FIELD</b></div>
         <div class="field-label bottom"><span id="mode">STANDBY FIELD</span><span>PROJECTION / 3D</span></div>
+      </div>
+      <div class="instruments">
+        <section class="instrument timing">
+          <h2><i>06</i> Phase alignment</h2>
+          <strong id="feedback" role="status">Start a preview or live session.</strong>
+          <div class="track" aria-label="Timing window indicator"><span class="target"></span><span id="needle"></span></div>
+          <div class="caption"><span>WINDOW</span><span>36–64%</span></div>
+        </section>
+        <section class="instrument phase-dial" aria-label="Animation phase">
+          <h2><i>07</i> Phase</h2><canvas id="dial" width="110" height="110" aria-hidden="true"></canvas>
+        </section>
+        <section class="instrument scope-panel">
+          <h2><i>08</i> Phase trace</h2>
+          <canvas id="scope" width="400" height="100" aria-label="Animation phase over time"></canvas>
+          <div class="caption"><span>OSCILLATOR</span><span id="tempo">OFF</span></div>
+        </section>
       </div>
       <div class="field-readout">
         <div><span>FIELD SOURCE</span><strong id="readSource">OFFLINE</strong></div>
-        <div><span>PHASE WINDOW</span><strong>36–64%</strong></div>
-        <div><span>OUTPUT</span><strong>LOCAL CANVAS</strong></div>
+        <div><span>FIELD OUTPUT</span><strong id="outputRead">LOCAL CANVAS</strong></div>
+        <div><span>SESSION CLOCK</span><strong id="clock">UTC</strong></div>
       </div>
-      <div class="timing"><div><span class="eyebrow">Timing window</span><strong id="feedback" role="status">Start a preview or live session.</strong></div>
-        <div class="track" aria-label="Timing window indicator"><span class="target"></span><span id="needle"></span></div></div>
       <p class="notice">Interactive art experience · Not a medical device or diagnostic tool.</p>
     </section>
-    <aside class="rail right">
-      <section class="module">
-        <h2><i>05</i> Live telemetry</h2>
+    <aside class="rail right" aria-label="Session instrumentation">
+      <section class="module" id="telemetry" tabindex="-1" data-views="signal">
+        <h2><i>09</i> Live telemetry <small>SIGNAL</small></h2>
         <div class="reading"><span>BREATHING RATE</span><strong id="rate">—</strong><small>breaths / min</small></div>
         <div class="caption"><span>INPUT STATE</span><span id="quality">OFFLINE</span></div>
         <div class="segments" id="segments" aria-hidden="true"></div>
         <p id="message" role="status">Camera is off.</p>
       </section>
-      <section class="module">
-        <h2><i>06</i> Field controls</h2>
+      <section class="module" data-views="signal">
+        <h2><i>10</i> System status <small>LOCAL</small></h2>
+        <div class="topology">
+          <svg viewBox="0 0 110 94" aria-hidden="true">
+            <g class="stack-side">
+              <path d="M12 24 53 45 96 24 96 36 53 58 12 36z"/>
+              <path d="M12 38 53 59 96 38 96 50 53 72 12 50z"/>
+              <path d="M12 52 53 73 96 52 96 64 53 86 12 64z"/>
+            </g>
+            <g class="stack-top">
+              <path d="M12 52 55 31 96 52 53 73z"/>
+              <path d="M12 38 55 17 96 38 53 59z"/>
+              <path d="M12 24 55 3 96 24 53 45z"/>
+            </g>
+            <path class="stack-line" d="M53 45v41M12 24l41 21 43-21M22 24l33-16 30 16-32 16z"/>
+          </svg>
+          <div><span>LOCAL PIPELINE</span><strong id="pipelineState">STANDBY</strong><small>Capture / decode / render</small></div>
+        </div>
+        <div class="system"><span>SDK bridge</span><b id="bridge">READY</b></div>
+        <div class="system"><span>API configuration</span><b id="config">UNKNOWN</b></div>
+        <div class="system"><span>Camera</span><b id="camera">OFF</b></div>
+        <div class="system"><span>Recording</span><b id="recStatus">OFF</b></div>
+      </section>
+      <section class="module" id="controls" tabindex="-1" data-views="session">
+        <h2><i>11</i> Field controls <small>ACTIONS</small></h2>
         <div class="controls">
           <button id="consent" class="primary">Start live session <span>↗</span></button>
           <button id="preview">Sample preview <span>▷</span></button>
@@ -73,25 +126,19 @@
           <button id="stop" disabled>End session <span>■</span></button>
         </div>
       </section>
-      <section class="module">
-        <h2><i>07</i> Field output</h2>
+      <section class="module" data-views="session">
+        <h2><i>12</i> Field output <small>RESULT</small></h2>
         <div class="score"><strong id="score">00</strong><span>WOVEN BANDS</span></div>
         <div class="band-grid" id="bands" aria-hidden="true"></div>
         <p>Catch the indicator inside the center window to add a band.</p>
       </section>
-      <section class="module">
-        <h2><i>08</i> System status</h2>
-        <div class="system"><span>SDK bridge</span><b id="bridge">READY</b></div>
-        <div class="system"><span>Camera</span><b id="camera">OFF</b></div>
-        <div class="system"><span>Recording</span><b id="recStatus">OFF</b></div>
-      </section>
     </aside>
   </main>
-  <footer><span>VEYRA / FIELD SYSTEMS</span><span>SMARTSPECTRA INTEGRATION</span><span>LOCAL WORKSPACE · V1.0</span></footer>
+  <footer><span>RESPIVANE / FIELD SYSTEMS</span><span>SMARTSPECTRA INTEGRATION</span><span>LOCAL WORKSPACE · V1.1</span></footer>
   <dialog id="dialog">
     <form method="dialog">
       <span class="eyebrow">Camera consent</span><h2>Start a live session?</h2>
-      <p>SmartSpectra will access your local camera to estimate breathing rate. Veyra uses the latest rate in memory to animate the field. The app does not save video or readings unless you explicitly record the canvas. SDK telemetry is disabled. Your API key authenticates with Presage.</p>
+      <p>SmartSpectra will access your local camera to estimate breathing rate. Respivane uses the latest rate in memory to animate the field. The app does not save video or readings unless you explicitly record the canvas. SDK telemetry is disabled. Your API key authenticates with Presage.</p>
       <label><input id="agree" type="checkbox"> I consent to camera use for this session.</label>
       <div class="actions"><button value="cancel">Cancel</button><button id="confirm" value="start" class="primary" disabled>Start camera</button></div>
     </form>

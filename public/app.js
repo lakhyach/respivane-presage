@@ -3,15 +3,58 @@ import { visualTempo, hitQuality } from '/engine.mjs';
 const $ = id => document.getElementById(id);
 const canvas = $('canvas'), ctx = canvas.getContext('2d');
 const trace = $('trace'), tx = trace.getContext('2d');
+const dial = $('dial').getContext('2d');
+const scope = $('scope').getContext('2d'), phaseHistory = [];
+let fieldAspect=1;
+const resizeField=()=>{
+  const width=canvas.clientWidth, height=canvas.clientHeight;
+  if(!width||!height)return;
+  fieldAspect=height/width;
+  canvas.width=1000;canvas.height=Math.round(1000*fieldAspect);
+  if(reduced.matches)field(0);
+};
+new ResizeObserver(resizeField).observe(canvas);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let server = { status: 'idle', rate: null, message: 'Camera is off.' };
 let preview = false, score = 0, phase = 0, last = 0, lastSignal = 0, frame = 0;
 let recorder = null, recording = false, chunks = [], lastSample = 0, lastLabel = '';
 const history = [], bands = [];
-const colors = ['#80ddce','#e7a5ce','#83b5f2','#dac28c'];
+const colors = ['#e2e0dc','#d2b993','#a4a3a7','#f2f0ec'];
 const live = () => server.status === 'live' && Date.now() - lastSignal < 20000;
 const active = () => preview || live();
 const time = () => new Date().toISOString().slice(11,19);
+const views={
+  '#field':{id:'field'},
+  '#telemetry':{id:'signal',eyebrow:'INSTRUMENTS / 02',title:'Signal monitor',description:'Inspect the current input, recent readings and processing path.'},
+  '#controls':{id:'session',eyebrow:'WORKSPACE / 03',title:'Session studio',description:'Manage capture, preview, recording and the interactive field.'},
+};
+function updateNavigation(){
+  const current=Object.hasOwn(views,location.hash)?location.hash:'#field';
+  const view=views[current];
+  document.querySelector('.console').dataset.view=view.id;
+  $('viewHeading').hidden=view.id==='field';
+  if(view.id!=='field'){
+    $('viewEyebrow').textContent=view.eyebrow;
+    $('viewTitle').textContent=view.title;
+    $('viewDescription').textContent=view.description;
+  }
+  document.querySelectorAll('.nav a').forEach(a=>{
+    if(a.getAttribute('href')===current)a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
+}
+document.querySelectorAll('.nav a, .brand').forEach(a=>a.addEventListener('click',event=>{
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  const hash=a.getAttribute('href');
+  if(location.hash!==hash)historyPush(hash);
+  updateNavigation();
+  window.scrollTo({top:0,behavior:'instant'});
+}));
+function historyPush(hash){window.history.pushState(null,'',hash)}
+window.addEventListener('hashchange',updateNavigation);
+window.addEventListener('popstate',updateNavigation);
+updateNavigation();
 function log(message) {
   const li = document.createElement('li'), stamp = document.createElement('time');
   stamp.textContent = time() + ' UTC'; li.append(stamp, message); $('log').prepend(li);
@@ -23,11 +66,10 @@ function cells(id, count) {
 cells('meter', 16); cells('segments', 18); cells('bands', 12);
 function drawTrace() {
   const w = trace.width, h = trace.height;
-  tx.clearRect(0,0,w,h); tx.strokeStyle = '#26383e'; tx.lineWidth = 1;
-  for(let x=0;x<w;x+=22){tx.beginPath();tx.moveTo(x,0);tx.lineTo(x,h);tx.stroke()}
+  tx.clearRect(0,0,w,h); tx.strokeStyle = '#29292c'; tx.lineWidth = 1;
   for(let y=0;y<h;y+=25){tx.beginPath();tx.moveTo(0,y);tx.lineTo(w,y);tx.stroke()}
   if (!history.length) return;
-  tx.strokeStyle = preview ? '#e7a5ce' : '#80ddce'; tx.lineWidth = 2.5; tx.beginPath();
+  tx.strokeStyle = preview ? '#d2b993' : '#e2e0dc'; tx.lineWidth = 2.5; tx.beginPath();
   history.forEach((v,i) => {
     const x = i * w / Math.max(1,history.length-1), y = h - 8 - Math.min(40,v) / 40 * (h-16);
     if(i) tx.lineTo(x,y); else tx.moveTo(x,y);
@@ -46,19 +88,32 @@ function render() {
   $('rate').textContent=preview?'12.0':isLive?server.rate.toFixed(1):'—';
   $('source').textContent=preview?'Sample':isLive?'Camera':busy?'Starting':'Offline';
   $('readSource').textContent=preview?'SAMPLE':isLive?'SMARTSPECTRA':'OFFLINE';
+  $('fieldInput').textContent=preview?'SAMPLE':isLive?'SDK SIGNAL':'OFFLINE';
+  $('routeCapture').textContent=isLive?'ON':busy?'START':'OFF';
+  $('routeDecode').textContent=isLive?'VALID':preview?'SIM':'WAIT';
+  $('routeMap').textContent=running?'ACTIVE':'WAIT';
+  $('routeRender').textContent=running?'ACTIVE':'IDLE';
   $('validation').textContent=preview?'Simulated':isLive?'Valid':busy?'Pending':'Waiting';
   $('quality').textContent=preview?'SAMPLE':isLive?'VALID':'OFFLINE';
   $('camera').textContent=busy?'ON':'OFF'; $('recStatus').textContent=recording?'ON':'OFF';
   $('bridge').textContent=events.readyState===EventSource.OPEN?'CONNECTED':'RECONNECTING';
+  $('config').textContent=typeof server.configured==='boolean'?(server.configured?'LOADED':'MISSING'):'UNKNOWN';
+  $('pipelineState').textContent=preview?'SAMPLE':isLive?'LIVE':busy?'CONNECTING':'STANDBY';
+  $('tempo').textContent=running?visualTempo(preview?12:server.rate).toFixed(1)+' CYC/MIN':'OFF';
+  $('outputRead').textContent=score+' BANDS / LOCAL';
   $('message').textContent=preview?'Simulated input. No camera is active.':server.status==='live'&&!isLive?'Signal is stale. Reposition or end the session.':server.message;
   $('sourceTab').classList.toggle('selected',!preview); $('sampleTab').classList.toggle('selected',preview);
-  $('progress').style.width=running?'100%':busy?'55%':'10%';
+  $('sourceTab').setAttribute('aria-pressed',String(!preview));
+  $('sampleTab').setAttribute('aria-pressed',String(preview));
+  $('sourceTab').disabled=busy||recording; $('sampleTab').disabled=busy||recording||preview;
+  $('progress').style.width=running?'100%':busy?'50%':'0%';
   $('consent').disabled=busy||recording; $('preview').disabled=busy||recording||preview;
   $('weave').disabled=!running; $('record').disabled=!isLive&&!recording; $('stop').disabled=!preview&&!busy;
   $('score').textContent=String(score).padStart(2,'0');
   $('samples').textContent=String(history.length).padStart(2,'0')+' SAMPLES';
-  [...$('meter').children].forEach((el,i)=>el.className=running&&i<12?'on':'');
-  [...$('segments').children].forEach((el,i)=>el.className=running&&i<14?'on':'');
+  const stage=running?16:busy?8:0, rate=preview?12:isLive?server.rate:0;
+  [...$('meter').children].forEach((el,i)=>el.className=i<stage?'on':'');
+  [...$('segments').children].forEach((el,i)=>el.className=i<Math.round(Math.min(40,rate)/40*18)?'on':'');
   [...$('bands').children].forEach((el,i)=>{el.style.background=bands[i]||''});
   if(recording&&!isLive) finishRecording();
 }
@@ -66,7 +121,7 @@ async function command(path) {
   try {
     const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     if(!response.ok) throw new Error(); server=await response.json();
-  } catch {server={status:'error',rate:null,message:'Local server unavailable. Restart Veyra and try again.'}}
+  } catch {server={status:'error',rate:null,message:'Local server unavailable. Restart Respivane and try again.'}}
   render();
 }
 const events=new EventSource('/events');
@@ -77,12 +132,14 @@ events.onmessage=({data})=>{
 };
 events.onerror=()=>{lastSignal=0;server={status:'error',rate:null,message:'Connection lost. Reconnect to the local server.'};render()};
 $('consent').onclick=()=>{$('agree').checked=false;$('confirm').disabled=true;$('dialog').showModal()};
+$('sourceTab').onclick=()=>$('consent').click();
+$('sampleTab').onclick=()=>$('preview').click();
 $('agree').onchange=()=>{$('confirm').disabled=!$('agree').checked};
 $('dialog').addEventListener('close',()=>{
   if($('dialog').returnValue==='start'&&$('agree').checked){preview=false;reset();void command('/start')}
   $('dialog').returnValue='';
 });
-function reset(){score=0;phase=0;bands.length=0;history.length=0;lastSample=0;drawTrace();$('feedback').textContent='Catch the indicator inside the center window.'}
+function reset(){score=0;phase=0;bands.length=0;history.length=0;phaseHistory.length=0;lastSample=0;drawTrace();$('feedback').textContent='Catch the indicator inside the center window.'}
 $('preview').onclick=()=>{preview=true;reset();render()};
 $('stop').onclick=()=>{preview=false;reset();if(!['idle','error'].includes(server.status))void command('/stop');else render()};
 function weave(){
@@ -97,43 +154,47 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'&&!e.repeat&&!$('dialog').open&&!['BUTTON','INPUT','A'].includes(document.activeElement?.tagName)){e.preventDefault();weave()}
 });
 
-// Project a deformed 3D surface into the field viewport. Points are grouped by
-// depth and latitude so the glow remains crisp without expensive blur filters.
-const rings=82, steps=160, points=[];
-for(let j=1;j<rings;j++){
-  const v=Math.PI*j/rings;
-  for(let i=0;i<steps;i++){
-    const u=2*Math.PI*i/steps;
-    points.push([Math.sin(v),Math.cos(v),Math.cos(u),Math.sin(u),u,v]);
-  }
+// A Fibonacci surface avoids visible latitude seams in the projected field.
+const points=[], count=34000, golden=Math.PI*(3-Math.sqrt(5));
+for(let i=0;i<count;i++){
+  const y=1-2*(i+.5)/count, radius=Math.sqrt(1-y*y), angle=i*golden;
+  const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+  const jitterX=(Math.sin(i*127.1+311.7)*43758.5453)%1;
+  const jitterY=(Math.sin(i*269.5+183.3)*24634.6345)%1;
+  points.push([x,y,z,Math.atan2(z,x),Math.acos(y),jitterX,jitterY]);
 }
 function field(t){
   ctx.setTransform(1,0,0,canvas.height/800,0,0);
-  const w=canvas.width,h=800,cx=w/2,cy=h*.49;
+  const w=1000,h=800,cx=w/2,cy=h*.49;
   ctx.clearRect(0,0,w,h);
-  ctx.strokeStyle='#758c9224';ctx.lineWidth=1;
-  for(let x=0;x<w;x+=25){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
-  for(let y=0;y<h;y+=25){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
-  ctx.strokeStyle='#71888d38';ctx.lineWidth=1;
+  ctx.strokeStyle='#a5a3a126';ctx.lineWidth=1;
   for(let k=0;k<5;k++){
-    ctx.beginPath();ctx.ellipse(cx,cy,300+k*27,225+k*23,-.13,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();
+    for(let j=0;j<=160;j++){
+      const a=j/160*Math.PI*2, r=1+.065*Math.sin(3*a+k*.4)+.035*Math.cos(5*a-k*.3);
+      const x=cx+Math.cos(a)*(325+k*24)*r,y=cy+Math.sin(a)*(228+k*20)*r;
+      if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
   }
   const pulse=active()?Math.sin(phase*Math.PI*2)*.045:0;
   const turn=t*.085, ct=Math.cos(turn),st=Math.sin(turn);
-  const groups=Array.from({length:6},()=>[]);
-  for(const [sv,cv,cu,su,u,v] of points){
-    const ripple=1+.115*Math.sin(3*u+2*v+t*.42)+.075*Math.cos(5*u-3*v-t*.27)+pulse;
-    const x0=sv*cu*ripple, y0=cv*ripple, z0=sv*su*ripple;
+  // Compensate for the viewport aspect ratio so the projected volume stays round.
+  const aspect=Math.min(1.2,fieldAspect*1000/800);
+  const groups=Array.from({length:9},()=>[]);
+  for(const [sx,sy,sz,u,v,jx,jy] of points){
+    const ripple=1+.13*Math.sin(3*u+2*v+t*.42)+.075*Math.cos(5*u-3*v-t*.27)+.025*Math.sin(7*u+4*v+t*.18)+pulse;
+    const x0=sx*ripple*(1-.16*sy)+.10*sy*sy, y0=sy*ripple, z0=sz*ripple;
     const x=x0*ct+z0*st,z=-x0*st+z0*ct;
     const yy=y0*.88-z*.28, zz=y0*.28+z*.88;
-    const px=cx+x*320*(1+zz*.09),py=cy+yy*253*(1+zz*.09);
+    const px=cx+x*405*aspect*(1+zz*.09)+jx*.65,py=cy+yy*300*(1+zz*.09)+jy*.65;
     const depth=zz>.35?2:zz>-.35?1:0;
-    const tint=(Math.sin(u*2-v*2+t*.15)>.4)?1:0;
-    groups[depth*2+tint].push(px,py);
+    const tint=sy<-.25&&Math.sin(u*2-v*2+t*.15)>-.5?2:sy>.15?0:1;
+    groups[depth*3+tint].push(px,py);
   }
-  const shades=['#41777e','#745771','#70b9bd','#c487b3','#a5f0e4','#f0b5dd'];
+  const shades=['#555456','#646366','#726656','#858487','#a5a3a2','#aa967c','#c5c3c1','#e4e2de','#dbc4a2'];
   groups.forEach((p,g)=>{
-    ctx.fillStyle=shades[g]; const size=g>3?2:1.65;
+    ctx.fillStyle=shades[g]; const size=g>5?1.8:1.5;
     for(let i=0;i<p.length;i+=2)ctx.fillRect(p[i],p[i+1],size,size);
   });
   // Each successful interaction adds a visible color band to the field.
@@ -147,21 +208,50 @@ function field(t){
     }
     ctx.stroke();
   });
-  ctx.strokeStyle='#a2c3c768';ctx.lineWidth=1;
+  ctx.strokeStyle='#aaa8a85c';ctx.lineWidth=1;
   for(const [x,y,sx,sy] of [[105,110,1,1],[895,110,-1,1],[105,675,1,-1],[895,675,-1,-1]]){
     ctx.beginPath();ctx.moveTo(x+18*sx,y);ctx.lineTo(x,y);ctx.lineTo(x,y+18*sy);ctx.stroke();
   }
   if(recording){
-    ctx.font='18px Consolas, monospace';ctx.fillStyle='#b7f3e5';ctx.textAlign='left';
-    ctx.fillText('VEYRA / SMARTSPECTRA LIVE',30,38);ctx.fillText('WOVEN BANDS / '+score,30,h-25);
+    ctx.font='18px Consolas, monospace';ctx.fillStyle='#f0eff0';ctx.textAlign='left';
+    ctx.fillText('RESPIVANE / SMARTSPECTRA LIVE',30,38);ctx.fillText('WOVEN BANDS / '+score,30,h-25);
   }
 }
+function drawDial(){
+  const c=55;dial.clearRect(0,0,110,110);
+  dial.strokeStyle='#444448';dial.lineWidth=2;
+  for(let i=0;i<36;i++){
+    const a=i*Math.PI/18;dial.beginPath();
+    dial.moveTo(c+Math.cos(a)*39,c+Math.sin(a)*39);
+    dial.lineTo(c+Math.cos(a)*(i%3===0?48:44),c+Math.sin(a)*(i%3===0?48:44));dial.stroke();
+  }
+  dial.strokeStyle='#e2e0dc';dial.lineWidth=3;dial.beginPath();
+  dial.arc(c,c,32,-Math.PI/2,-Math.PI/2+Math.max(.005,phase)*Math.PI*2);dial.stroke();
+  dial.fillStyle='#d2b993';dial.beginPath();dial.arc(c+Math.cos(phase*Math.PI*2-Math.PI/2)*32,c+Math.sin(phase*Math.PI*2-Math.PI/2)*32,4,0,Math.PI*2);dial.fill();
+}
+function drawScope(){
+  const w=400,h=100;
+  scope.clearRect(0,0,w,h);scope.lineWidth=1;scope.strokeStyle='#303034';
+  for(let y=0;y<h;y+=25){scope.beginPath();scope.moveTo(0,y);scope.lineTo(w,y);scope.stroke()}
+  if(active()){
+    phaseHistory.push(Math.sin(phase*Math.PI*2));
+    if(phaseHistory.length>120)phaseHistory.shift();
+  }
+  if(phaseHistory.length<2)return;
+  scope.strokeStyle=preview?'#d2b993':'#e2e0dc';scope.lineWidth=2;scope.beginPath();
+  phaseHistory.forEach((v,i)=>{
+    const x=i*w/119,y=h/2-v*(h*.34);
+    if(i===0)scope.moveTo(x,y);else scope.lineTo(x,y);
+  });scope.stroke();
+}
 function draw(t){
+  if(last && t-last<32){requestAnimationFrame(draw);return}
   const dt=Math.min(.05,(t-(last||t))/1000);last=t;
   if(active())phase=(phase+dt*visualTempo(preview?12:server.rate)/60)%1;
   $('needle').style.left=(phase*100)+'%';
   if(preview)sample(12);
-  if(!reduced.matches||frame===0)field(reduced.matches?0:t/1000);
+  if(document.querySelector('.console').dataset.view!=='signal'&&(!reduced.matches||frame===0))field(reduced.matches?0:t/1000);
+  drawDial();drawScope();
   frame++;requestAnimationFrame(draw);
 }
 function finishRecording(){if(recorder&&recorder.state!=='inactive')recorder.stop();recording=false;$('record').textContent='Record live demo';}
@@ -175,7 +265,7 @@ $('record').onclick=()=>{
   recorder.onstop=()=>{
     stream.getTracks().forEach(t=>t.stop());
     const url=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
-    const a=document.createElement('a');a.href=url;a.download='veyra-live-demo.webm';a.click();
+    const a=document.createElement('a');a.href=url;a.download='respivane-live-demo.webm';a.click();
     setTimeout(()=>URL.revokeObjectURL(url),10000);
   };
   recorder.start();recording=true;$('record').textContent='Finish & download demo';render();
