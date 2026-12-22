@@ -7,8 +7,10 @@ Respivane turns a live camera-derived breathing-rate estimate into the tempo of 
 ## Features
 
 - Live SmartSpectra breathing-rate input controls animation tempo.
+- A relative chest trace modulates the field and timing indicator when available. SDK samples are labeled provisional until the SDK marks them stable. Relative display scaling is not a measurement of breathing amplitude.
+- Each successful weave captures a trace-shaped contour into an editable composition of up to 12 bands. Undo, clear or save the rendered artwork as a local PNG. Ending capture preserves the composition in browser memory until cleared or the page closes.
 - A timing interaction with visible phase feedback and locally generated bands.
-- An explicitly labeled sample mode for exploring without a camera or API key.
+- An interactive field with smooth orbit, zoom, reversible ripple dispersion and reset. No simulated breathing data is supplied.
 - Camera consent, session controls, live signal history and stale-signal handling.
 - Optional local WebM recording of the canvas for a challenge demonstration.
 - Responsive, black-and-silver console with keyboard controls and reduced-motion support.
@@ -29,7 +31,7 @@ Copy `.env.example` to `.env` and set `SMARTSPECTRA_API_KEY` to your own key. Ke
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Select **Start live session**, read the consent notice, check the consent box and start the camera. Wait for a signal, then select **Weave band** or press Space when the indicator enters the center window. Select **End session** to release the camera. **Sample preview** works without camera access and is always labeled simulated.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Select **Start live session**, read the consent notice, check the consent box and start the camera. Wait for a signal, then select **Weave band** or press Space when the indicator enters the center window. Select **End session** to release the camera. Click the field to disperse its points into a floating cloud and click again to reassemble them. The Disperse button and Enter key provide equivalent controls. The standby field is decorative and does not represent a live reading.
 
 Set `PORT` in the environment to use a different local port. Restart the server after changing configuration.
 
@@ -44,15 +46,15 @@ flowchart LR
   F --> R[Optional local canvas recording]
 ```
 
-The SDK runs in the local Node process. The browser receives the latest rate through a loopback event stream. Tempo is bounded for playability without changing the displayed measurement. The app stops using a signal after 20 seconds without a valid update.
+The SDK runs in the local Node process. The browser receives the latest rate and timestamped chest trace through a loopback event stream. Tempo is bounded for playability without changing the displayed measurement. The app stops using a rate after 20 seconds without an update. The timing indicator follows the smoothed relative trace when available and falls back to a rate-paced animation during calibration. Neither represents a clinical measurement of inhale or exhale phase. The trace is sampled at most five times per second and scaled using a rolling window. Orbit and zoom ease toward their targets, and reduced-motion preferences disable animated transitions.
 
 ## Consent and data handling
 
 - Camera capture starts only after explicit consent in the app. End the session to stop capture.
-- The app does not persist camera frames or breathing readings. The current reading is held in server memory, and a short history is kept in browser memory until the session is reset or the page is closed.
-- SmartSpectra authenticates with the developer API key. The app sets `enableTelemetry: false` to disable SDK session and device-readiness telemetry. Review the [Presage privacy documentation](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) for provider data practices and retention.
-- Recording is opt-in and downloads the canvas as a local WebM file. It does not record camera video or audio. Review the file before sharing it.
-- No optional AI service is integrated. Do not enter or publish another person's biometric data.
+- The app does not persist camera frames. The current reading is held in server memory, and a short history is kept in browser memory until the session is reset or the page is closed. Woven contours remain in browser memory until cleared or the page closes. Explicitly saved PNGs and recordings remain on the device until deleted. Recordings include the displayed rate.
+- SmartSpectra authenticates with the developer API key. The app sets `enableTelemetry: false` to disable SDK session and device-readiness telemetry. The [SDK privacy policy](https://presagetech.com/legal/privacy-policy#b) states that derived measurements and session metadata are sent for automatic AI Insights, including to Anthropic, even with telemetry off. Images and video are not sent by the SDK. Presage retains Insights while the developer account is active and says they are deleted within 60 days of closure, subject to exceptions. Requests can be sent to support@presagetech.com.
+- Recording is opt-in and saves the canvas and displayed rate to the local recordings directory and the browser download. It does not record camera video or audio. Review the file before sharing it.
+- Respivane does not request or display AI-generated Insights or send user prompts. Presage controls its automatic Insights processing. Use only with consenting adults.
 
 ## Verification
 
@@ -62,7 +64,7 @@ node --check server.mjs
 node --check public/app.js
 ```
 
-Automated tests cover parsing, tempo bounds and timing scores. Live capture requires a working camera, OS permission and valid API key. Sample preview and unit tests cannot establish that live capture works on a particular machine.
+Automated tests cover parsing, trace scaling, tempo bounds and timing scores. Live capture requires a working camera, OS permission and valid API key. Unit tests cannot establish that live capture works on a particular machine.
 
 The Signal view distinguishes a loaded API configuration from live SDK validation. Start a consented live session to verify the key and signal together. A rejected key or unauthorized metric is reported separately from camera errors. No camera is opened by the sample preview.
 

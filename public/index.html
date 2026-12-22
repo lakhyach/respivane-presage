@@ -26,7 +26,7 @@
     <aside class="rail left" aria-label="Signal instrumentation">
       <section class="module" data-views="signal" data-panel="intake">
         <h2><i>01</i> Signal intake <small>INPUT</small></h2>
-        <div class="tabs" aria-label="Input source"><button id="sourceTab" type="button">CAMERA</button><button id="sampleTab" type="button">SAMPLE</button></div>
+        <div class="tabs" aria-label="Input source"><button id="sourceTab" type="button">CAMERA INPUT</button></div>
         <dl><div><dt>Source</dt><dd id="source">Offline</dd></div><div><dt>Transport</dt><dd>Local SDK</dd></div><div><dt>Validation</dt><dd id="validation">Waiting</dd></div></dl>
         <div class="meter" id="meter" aria-hidden="true"></div>
       </section>
@@ -57,29 +57,30 @@
       <div class="viewport">
         <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
         <div class="field-label top">VOLUME MAP <span>/ XYZ</span></div>
-        <canvas id="canvas" width="1000" height="650" tabindex="0" role="img" aria-label="Interactive three-dimensional respiratory point field. Drag or use arrow keys to orbit, plus and minus to zoom, and zero to reset." aria-describedby="orbitHelp"></canvas>
+        <canvas id="canvas" width="1000" height="650" tabindex="0" role="img" aria-label="Interactive three-dimensional respiratory point field. Drag or use arrow keys to orbit, plus and minus to zoom, Enter to disperse or reassemble, and zero to reset the view." aria-describedby="orbitHelp"></canvas>
         <div class="annotation input-note"><span>INPUT</span><b id="fieldInput">OFFLINE</b></div>
         <div class="annotation output-note"><span>OUTPUT</span><b>POINT FIELD</b></div>
         <div class="field-label bottom"><span id="mode">STANDBY FIELD</span><span>PROJECTION / 3D</span></div>
         <div class="orbit-tools">
-          <span id="orbitHelp">Drag to orbit · Scroll to zoom</span>
+          <span id="orbitHelp">Drag to orbit · Click to disperse</span>
+          <button id="disperse" type="button" aria-pressed="false">Disperse</button>
           <button id="resetOrbit" type="button" aria-label="Reset 3D view">Reset view</button>
         </div>
       </div>
       <div class="instruments">
         <section class="instrument timing">
           <h2><i>06</i> Phase alignment</h2>
-          <strong id="feedback" role="status">Start a preview or live session.</strong>
+          <strong id="feedback" role="status">Start a live session to weave bands.</strong>
           <div class="track" aria-label="Timing window indicator"><span class="target"></span><span id="needle"></span></div>
-          <div class="caption"><span>WINDOW</span><span>36–64%</span></div>
+          <div class="caption"><span id="trackSource">OFF</span><span>36–64% WINDOW</span></div>
         </section>
         <section class="instrument phase-dial" aria-label="Animation phase">
           <h2><i>07</i> Phase</h2><canvas id="dial" width="110" height="110" aria-hidden="true"></canvas>
         </section>
         <section class="instrument scope-panel">
-          <h2><i>08</i> Phase trace</h2>
-          <canvas id="scope" width="400" height="100" aria-label="Animation phase over time"></canvas>
-          <div class="caption"><span>OSCILLATOR</span><span id="tempo">OFF</span></div>
+          <h2><i>08</i> Chest trace</h2>
+          <canvas id="scope" width="400" height="100" aria-label="Relative SDK chest movement trace"></canvas>
+          <div class="caption"><span>RELATIVE SDK TRACE</span><span id="scopeStatus">OFF</span></div>
         </section>
       </div>
       <div class="field-readout">
@@ -87,7 +88,7 @@
         <div><span>FIELD OUTPUT</span><strong id="outputRead">LOCAL CANVAS</strong></div>
         <div><span>SESSION CLOCK</span><strong id="clock">UTC</strong></div>
       </div>
-      <p class="notice">Interactive art experience · Not a medical device or diagnostic tool.</p>
+        <p class="notice">Interactive art experience · Not a medical device or diagnostic tool.</p>
     </section>
     <aside class="rail right" aria-label="Session instrumentation">
       <section class="module" id="telemetry" tabindex="-1" data-views="signal" data-panel="telemetry">
@@ -125,7 +126,6 @@
         <h2><i>11</i> Field controls <small>ACTIONS</small></h2>
         <div class="controls">
           <button id="consent" class="primary">Start live session <span>↗</span></button>
-          <button id="preview">Sample preview <span>▷</span></button>
           <button id="weave" disabled>Weave band <span>SPACE</span></button>
           <button id="record" disabled>Record live demo <span>●</span></button>
           <button id="stop" disabled>End session <span>■</span></button>
@@ -135,7 +135,12 @@
         <h2><i>12</i> Field output <small>RESULT</small></h2>
         <div class="score"><strong id="score">00</strong><span>WOVEN BANDS</span></div>
         <div class="band-grid" id="bands" aria-hidden="true"></div>
-        <p>Catch the indicator inside the center window to add a band.</p>
+        <p>Catch the indicator to weave a trace-shaped band. Up to 12 bands per artwork.</p>
+        <div class="art-actions">
+          <button id="undoBand" type="button" disabled>Undo</button>
+          <button id="clearBands" type="button" disabled>Clear</button>
+          <button id="exportArt" type="button" disabled>Save PNG</button>
+        </div>
       </section>
     </aside>
   </main>
@@ -143,8 +148,9 @@
   <dialog id="dialog">
     <form method="dialog">
       <span class="eyebrow">Camera consent</span><h2>Start a live session?</h2>
-      <p>SmartSpectra will access your local camera to estimate breathing rate. Respivane uses the latest rate in memory to animate the field. The app does not save video or readings unless you explicitly record the canvas. SDK telemetry is disabled. Your API key authenticates with Presage.</p>
-      <label><input id="agree" type="checkbox"> I consent to camera use for this session.</label>
+      <p>SmartSpectra accesses your camera to estimate breathing rate and chest movement. Respivane uses these signals in memory to shape the field. Presage states its SDK sends derived measurements and session metadata for AI Insights, including to Anthropic, even with telemetry disabled. Your key authenticates with Presage. Camera frames are not recorded by this app. Optional recordings include the displayed rate. Saved artwork and recordings remain on your device until deleted.</p>
+      <p>Presage says Insights are retained while the developer account is active and deleted within 60 days of closure, subject to policy exceptions. You can stop capture at any time. Privacy requests can be sent to support@presagetech.com. <a href="https://presagetech.com/legal/privacy-policy#b" target="_blank" rel="noopener noreferrer">Read the SDK privacy policy</a>.</p>
+      <label><input id="agree" type="checkbox"> I am 18 or older and consent to camera use and the data handling described above.</label>
       <div class="actions"><button value="cancel">Cancel</button><button id="confirm" value="start" class="primary" disabled>Start camera</button></div>
     </form>
   </dialog>

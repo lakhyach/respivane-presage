@@ -6,7 +6,7 @@
   "description": "A consent-first breathing-responsive generative canvas",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
-    "test": "node --test"
+    "test": "node --test test/engine.test.mjs test/ui-contract.test.mjs"
   },
   "engines": {
     "node": ">=22.9.0"

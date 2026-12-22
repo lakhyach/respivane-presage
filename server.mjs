@@ -1,6 +1,7 @@
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { readBreathingRate } from './engine.mjs';
+import { readFile, mkdir, open, unlink } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { readBreathingRate, readBreathingTrace, readRateQuality } from './engine.mjs';
 
 const port = Number(process.env.PORT || 4173);
 const host = '127.0.0.1';
@@ -9,8 +10,9 @@ let sdk = null;
 let starting = false;
 let generation = 0;
 let lastSignalAt = 0;
+let lastValidationMessage = '';
 const configured = Boolean(process.env.SMARTSPECTRA_API_KEY?.trim());
-let state = { status: 'idle', rate: null, message: 'Camera is off.', configured, auth: 'unverified' };
+let state = { status: 'idle', rate: null, rateStamp: null, rateQuality: null, trace: null, message: 'Camera is off.', configured, auth: 'unverified' };
 const assets = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
   ['/mark.svg', ['public/mark.svg', 'image/svg+xml']],
@@ -28,13 +30,14 @@ function broadcast(next) {
 async function stop() {
   generation++;
   lastSignalAt = 0;
+  lastValidationMessage = '';
   const current = sdk;
   sdk = null;
   if (current) {
     try { await current.stopAsync(); } catch {}
     try { await current.destroy(); } catch {}
   }
-  broadcast({ status: 'idle', rate: null, message: 'Camera is off.' });
+  broadcast({ status: 'idle', rate: null, rateStamp: null, rateQuality: null, trace: null, message: 'Camera is off.' });
 }
 
 async function start() {
@@ -58,15 +61,26 @@ async function start() {
     sdk = session;
     session.on('metrics', (buffer) => {
       if (sdk !== session) return;
-      const rate = readBreathingRate(decodeMetrics(buffer));
+      const metrics = decodeMetrics(buffer);
+      const rate = readBreathingRate(metrics);
+      const trace = readBreathingTrace(metrics);
       if (rate !== null) {
         lastSignalAt = Date.now();
-        broadcast({ status: 'live', rate, auth: 'verified', message: 'Live SmartSpectra breathing signal.' });
+        const stamp = metrics.breathing.rate.at(-1).timestamp;
+        broadcast({ status: 'live', rate, rateStamp: stamp == null ? null : String(stamp), rateQuality: readRateQuality(metrics), trace, auth: 'verified', message: 'Live SmartSpectra breathing signal.' });
+      } else if (trace && state.status === 'live' && Date.now() - lastSignalAt < 20_000) {
+        broadcast({ trace });
       }
     });
-    session.on('validationStatus', () => {
-      if (sdk === session && state.rate === null)
-        broadcast({ status: 'starting', message: 'Waiting for a usable signal. Keep your upper body in view and use even lighting.' });
+    session.on('validationStatus', (code, _timestamp, hint) => {
+      if (sdk !== session || state.rate !== null) return;
+      const message = code !== 0 && typeof hint === 'string' && hint.trim()
+        ? 'Camera guidance · ' + hint.trim().slice(0, 180)
+        : 'Waiting for a usable signal. Keep your upper body in view and use even lighting.';
+      if (message !== lastValidationMessage) {
+        lastValidationMessage = message;
+        broadcast({ status: 'starting', message });
+      }
     });
     session.on('error', (code) => {
       if (sdk === session) {
@@ -91,7 +105,7 @@ async function start() {
 // Do not replay a stale reading to a newly connected browser.
 const freshnessCheck = setInterval(() => {
   if (sdk && state.status === 'live' && Date.now() - lastSignalAt >= 20_000) {
-    broadcast({ status: 'starting', rate: null, message: 'Signal is stale. Check lighting and camera position.' });
+    broadcast({ status: 'starting', rate: null, rateStamp: null, rateQuality: null, trace: null, message: 'Signal is stale. Check lighting and camera position.' });
   }
 }, 1000);
 freshnessCheck.unref();
@@ -111,6 +125,34 @@ const server = http.createServer(async (req, res) => {
     res.write('data: ' + JSON.stringify(state) + '\n\n');
     clients.add(res);
     req.on('close', () => clients.delete(res));
+    return;
+  }
+  if (req.method === 'POST' && path === '/recording') {
+    if (req.headers.origin !== 'http://' + req.headers.host || req.headers['content-type'] !== 'video/webm') {
+      res.writeHead(403).end(); return;
+    }
+    let size = 0, handle, destination, created = false, prefix = Buffer.alloc(0);
+    try {
+      const directory = new URL('./recordings/', import.meta.url);
+      await mkdir(directory, { recursive: true });
+      const file = 'respivane-' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomUUID().slice(0, 8) + '.webm';
+      destination = new URL(file, directory);
+      handle = await open(destination, 'wx');
+      created = true;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 512 * 1024 * 1024) throw new Error('Recording too large');
+        if (prefix.length < 4) prefix = Buffer.concat([prefix, chunk.subarray(0, 4 - prefix.length)]);
+        await handle.writeFile(chunk);
+      }
+      await handle.close(); handle = null;
+      if (prefix.length < 4 || prefix.readUInt32BE(0) !== 0x1a45dfa3) throw new Error('Invalid WebM');
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ file: 'recordings/' + file }));
+    } catch {
+      if (handle) await handle.close().catch(() => {});
+      if (created) await unlink(destination).catch(() => {});
+      if (!res.headersSent) res.writeHead(400).end();
+    }
     return;
   }
   if (req.method === 'POST' && (path === '/start' || path === '/stop')) {

@@ -237,6 +237,8 @@ dialog label{display:flex;gap:8px;align-items:center}.actions{display:flex;justi
 .orbit-tools{position:absolute;top:7px;right:10px;z-index:3;display:flex;align-items:center;gap:7px;
   color:var(--muted);font:9px var(--mono);letter-spacing:.02em}
 .orbit-tools button{font:9px var(--mono);padding:3px 6px;background:#171717;border-color:#454545;color:var(--ink)}
+.art-actions{display:flex;gap:4px;margin-top:6px}.art-actions button{flex:1;text-align:center;padding:4px;font:10px var(--mono)}
+dialog a{color:var(--ice)}
 @media(max-width:750px){.orbit-tools span{display:none}}
 @media(min-width:900px) and (min-height:600px){
   .console[data-view="signal"]{
