@@ -10,4 +10,6 @@ The trace-shaped band, undo and PNG export were exercised in an isolated browser
 
 Recordings and local production tools are ignored by Git. The demo has not been uploaded or submitted. Before publishing, review the footage for personal information and upload it to an accessible video host. Include its link and the public repository in the DEV submission.
 
-The subsequent surface integration embeds bands in the point field's 3D coordinates and shares its projection and dispersion. Automated surface tests and an isolated browser fixture verified weaving, orbit, dispersion, reassembly, reset and undo. The v3 video predates this renderer change. Capture a new consented live demo before submitting.
+The subsequent surface integration embeds bands in the point field's 3D coordinates and shares its projection and dispersion. Automated surface tests and an isolated browser fixture verified weaving, orbit, dispersion, reassembly, reset and undo. The v3 video predates this renderer change.
+
+The v4 live session received a SmartSpectra signal after approximately 35 seconds and successfully wove a band. The recording shows rotation, dispersion and reassembly of the surface-integrated band. `recordings/Respivane-SmartSpectra-Demo-v4.mp4` was reviewed at 1920 × 1080, 25 fps, 24.32 seconds. Capture was stopped afterward. The video contains displayed breathing readings, but no camera footage, audio or API key. It remains local pending approval to share those readings publicly.
