@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readBreathingRate, readBreathingTrace, relativeTrace, ribbonContour, readRateQuality, visualTempo, hitQuality } from '../engine.mjs';
+import { readBreathingRate, readBreathingTrace, relativeTrace, ribbonContour, surfaceBandPoint, readRateQuality, visualTempo, hitQuality } from '../engine.mjs';
 
 test('reads the latest valid SDK breathing rate', () => {
   assert.equal(readBreathingRate({ breathing: { rate: [{ value: 11 }, { value: 14.2 }] } }), 14.2);
@@ -47,4 +47,18 @@ test('distinguishes stable and provisional SDK rates', () => {
   assert.equal(readRateQuality({ breathing: { rate: [{ value: 12, stable: true }] } }), 'stable');
   assert.equal(readRateQuality({ breathing: { rate: [{ value: 12, stable: false }] } }), 'provisional');
   assert.equal(readRateQuality({}), null);
+});
+
+test('embeds trace bands on the unit surface across all lanes', () => {
+  for (let lane = 0; lane < 12; lane++) {
+    for (const value of [-1, 0, 1]) {
+      for (const angle of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+        const [x, y, z] = surfaceBandPoint(angle, value, lane);
+        assert.ok(Math.abs(x*x + y*y + z*z - 1) < 1e-12);
+        assert.ok(Math.abs(y) <= .85);
+      }
+    }
+  }
+  assert.ok(surfaceBandPoint(0, 1)[1] > surfaceBandPoint(0, -1)[1]);
+  assert.ok(surfaceBandPoint(0, 0, 1)[1] > surfaceBandPoint(0, 0, 2)[1]);
 });

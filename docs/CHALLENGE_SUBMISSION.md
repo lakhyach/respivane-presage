@@ -8,7 +8,7 @@ Rules checked December 22, 2026. Review the [official contest rules](https://dev
 - [x] Public repository with local setup instructions.
 - [x] SmartSpectra integration implemented in `server.mjs`, with a breathing-rate input mapped to interactive field tempo.
 - [x] Verify live signal capture on the actual camera with a valid developer key and consent.
-- [x] Record and review the demo showing SDK integration, consent, live breathing signal and interactive response. See `recordings/Respivane-SmartSpectra-Demo-v3.mp4` locally.
+- [ ] Refresh the demo to show the latest surface-integrated bands. The earlier live SDK demo is `recordings/Respivane-SmartSpectra-Demo-v3.mp4` locally.
 - [ ] Publish the DEV post using the challenge submission template and `#presagechallenge`. Include the public repository and accessible demo video links.
 - [ ] Include the Consent and Data Handling section, covering capture consent, storage, sharing, retention, deletion, SDK telemetry and any optional AI services.
 - [ ] Select Best Game or Interactive Experience if entering that category. The app is a creative interaction, not a diagnostic tool.

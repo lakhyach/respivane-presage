@@ -38,6 +38,14 @@ export function ribbonContour(trace, steps = 96) {
   });
 }
 
+// Embed a captured contour on the unit surface used by the point field.
+export function surfaceBandPoint(angle, value, bandIndex = 0) {
+  const lane = bandIndex === 0 ? 0 : Math.ceil(bandIndex / 2) * (bandIndex % 2 ? 1 : -1);
+  const y = Math.max(-.85, Math.min(.85, lane * .105 + Math.max(-1, Math.min(1, value)) * .18));
+  const radius = Math.sqrt(1 - y * y);
+  return [Math.cos(angle) * radius, y, Math.sin(angle) * radius];
+}
+
 export function visualTempo(rate) {
   // Clamp only the animation speed. Never alter the displayed SDK reading.
   return Number.isFinite(rate) ? Math.max(4, Math.min(40, rate)) : 12;

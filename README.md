@@ -8,7 +8,7 @@ Respivane turns a live camera-derived breathing-rate estimate into the tempo of 
 
 - Live SmartSpectra breathing-rate input controls animation tempo.
 - A relative chest trace modulates the field and timing indicator when available. SDK samples are labeled provisional until the SDK marks them stable. Relative display scaling is not a measurement of breathing amplitude.
-- Each successful weave captures a trace-shaped contour into an editable composition of up to 12 bands. Undo, clear or save the rendered artwork as a local PNG. Ending capture preserves the composition in browser memory until cleared or the page closes.
+- Each successful weave embeds a trace-shaped contour on the 3D point surface. Bands share the field's rotation, deformation and depth projection, and disperse into particles with the field. Compose up to 12 bands, undo, clear or save the rendered artwork as a local PNG. Ending capture preserves the composition in browser memory until cleared or the page closes.
 - A timing interaction with visible phase feedback and locally generated bands.
 - An interactive field with smooth orbit, zoom, reversible ripple dispersion and reset. No simulated breathing data is supplied.
 - Camera consent, session controls, live signal history and stale-signal handling.

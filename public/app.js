@@ -1,4 +1,4 @@
-import { visualTempo, hitQuality, relativeTrace, ribbonContour } from '/engine.mjs';
+import { visualTempo, hitQuality, relativeTrace, ribbonContour, surfaceBandPoint } from '/engine.mjs';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas'), ctx = canvas.getContext('2d');
@@ -250,7 +250,7 @@ function weave(){
   if(quality!=='Outside window'){
     const contour=ribbonContour(scaledTrace);
     if(!contour)return;
-    score++;bands.push({color:colors[(score-1)%colors.length],contour});log('Band woven / '+quality);
+    score++;bands.push({color:colors[(score-1)%colors.length],contour});orbit.dirty=true;log('Band woven / '+quality);
   }
   render();
 }
@@ -302,7 +302,9 @@ function field(t){
   // Compensate for the viewport aspect ratio so the projected volume stays round.
   const aspect=Math.min(1.2,fieldAspect*1000/800);
   const groups=Array.from({length:9},()=>[]);
-  for(const [sx,sy,sz,u,v,jx,jy] of points){
+  const projected=new Float64Array(3);
+  // The surface and its woven contours share every deformation and camera transform.
+  function project(sx,sy,sz,u,v,jx,jy){
     const ripple=1+.13*Math.sin(3*u+2*v+t*.42)+.075*Math.cos(5*u-3*v-t*.27)+.025*Math.sin(7*u+4*v+t*.18)+pulse;
     const x0=sx*ripple*(1-.16*sy)+.10*sy*sy, y0=sy*ripple, z0=sz*ripple;
     const x=x0*ct+z0*st,z=-x0*st+z0*ct;
@@ -319,25 +321,58 @@ function field(t){
       px+=nx*405*spread+dispersion*(jx*32+Math.sin(rippleClock+v*5)*20*(reduced.matches?0:1));
       py+=ny*300*spread+dispersion*(jy*25+Math.cos(rippleClock*.8+u*4)*18*(reduced.matches?0:1));
     }
+    projected[0]=px;projected[1]=py;projected[2]=zz;
+  }
+  for(const [sx,sy,sz,u,v,jx,jy] of points){
+    project(sx,sy,sz,u,v,jx,jy);
+    const [px,py,zz]=projected;
     const depth=zz>.35?2:zz>-.35?1:0;
     const tint=sy<-.25&&Math.sin(u*2-v*2+t*.15)>-.5?2:sy>.15?0:1;
     groups[depth*3+tint].push(px,py);
   }
   const shades=['#555456','#646366','#726656','#858487','#a5a3a2','#aa967c','#c5c3c1','#e4e2de','#dbc4a2'];
+  const bandSegments=Array.from({length:3},()=>[]);
+  const bandParticles=Array.from({length:3},()=>[]);
+  bands.forEach(({color,contour},index)=>{
+    const vertices=contour.map((value,j)=>{
+      const a=j/contour.length*Math.PI*2;
+      const [x,y,z]=surfaceBandPoint(a,value,index);
+      project(x,y,z,Math.atan2(z,x),Math.acos(y),0,0);
+      return Array.from(projected);
+    });
+    for(let j=0;j<vertices.length;j++){
+      const a=vertices[j],b=vertices[(j+1)%vertices.length],depth=(a[2]+b[2])/2;
+      bandSegments[depth>.35?2:depth>-.35?1:0].push([a,b,color]);
+    }
+    // Release the contour into drifting particles as the field disperses.
+    if(dispersion>.001)for(let j=0;j<contour.length*3;j++){
+      const position=j/3, left=Math.floor(position), fraction=position-left;
+      const value=contour[left]*(1-fraction)+contour[(left+1)%contour.length]*fraction;
+      const a=j/(contour.length*3)*Math.PI*2;
+      const [x,y,z]=surfaceBandPoint(a,value,index);
+      const seed=j+index*997;
+      const jx=(Math.sin(seed*127.1+311.7)*43758.5453)%1;
+      const jy=(Math.sin(seed*269.5+183.3)*24634.6345)%1;
+      project(x,y,z,Math.atan2(z,x),Math.acos(y),jx,jy);
+      const [px,py,depth]=projected;
+      bandParticles[depth>.35?2:depth>-.35?1:0].push([px,py,color]);
+    }
+  });
   groups.forEach((p,g)=>{
     ctx.fillStyle=shades[g]; const size=g>5?1.8:1.5;
     for(let i=0;i<p.length;i+=2)ctx.fillRect(p[i],p[i+1],size,size);
-  });
-  // Each successful interaction adds a visible color band to the field.
-  bands.forEach(({color,contour},i)=>{
-    ctx.strokeStyle=color+'c0';ctx.lineWidth=1.6;
-    ctx.beginPath();
-    for(let j=0;j<=contour.length;j++){
-      const a=j/contour.length*Math.PI*2, r=190+i*7+contour[j%contour.length]*20+5*Math.sin(3*a+t*.5+i*.2);
-      const x=cx+Math.cos(a)*r*1.35,y=cy+Math.sin(a)*r*.82;
-      if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    // Draw each depth slice with the corresponding particle layer.
+    if(g%3===2){
+      ctx.lineWidth=1.6;ctx.lineCap='round';
+      for(const [a,b,color] of bandSegments[Math.floor(g/3)]){
+        ctx.strokeStyle=color;ctx.globalAlpha=.82*(1-dispersion);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+      }
+      ctx.globalAlpha=dispersion;
+      for(const [x,y,color] of bandParticles[Math.floor(g/3)]){
+        ctx.fillStyle=color;ctx.fillRect(x,y,1.8,1.8);
+      }
+      ctx.globalAlpha=1;
     }
-    ctx.stroke();
   });
   ctx.strokeStyle='#aaa8a85c';ctx.lineWidth=1;
   for(const [x,y,sx,sy] of [[105,110,1,1],[895,110,-1,1],[105,675,1,-1],[895,675,-1,-1]]){
