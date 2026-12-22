@@ -1,0 +1,121 @@
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { readBreathingRate } from './engine.mjs';
+
+const port = Number(process.env.PORT || 4173);
+const host = '127.0.0.1';
+const clients = new Set();
+let sdk = null;
+let starting = false;
+let generation = 0;
+let state = { status: 'idle', rate: null, message: 'Camera is off.' };
+const assets = new Map([
+  ['/', ['public/index.html', 'text/html; charset=utf-8']],
+  ['/app.js', ['public/app.js', 'text/javascript; charset=utf-8']],
+  ['/style.css', ['public/style.css', 'text/css; charset=utf-8']],
+  ['/engine.mjs', ['engine.mjs', 'text/javascript; charset=utf-8']],
+]);
+
+function broadcast(next) {
+  state = { ...state, ...next };
+  const event = 'data: ' + JSON.stringify(state) + '\n\n';
+  for (const client of clients) client.write(event);
+}
+
+async function stop() {
+  generation++;
+  const current = sdk;
+  sdk = null;
+  if (current) {
+    try { await current.stopAsync(); } catch {}
+    try { await current.destroy(); } catch {}
+  }
+  broadcast({ status: 'idle', rate: null, message: 'Camera is off.' });
+}
+
+async function start() {
+  if (sdk || starting) return;
+  if (!process.env.SMARTSPECTRA_API_KEY) {
+    broadcast({ status: 'error', rate: null, message: 'Configure SMARTSPECTRA_API_KEY in .env and restart the server.' });
+    return;
+  }
+  starting = true;
+  const ticket = ++generation;
+  broadcast({ status: 'starting', rate: null, message: 'Starting the SmartSpectra camera…' });
+  try {
+    const { SmartSpectraSDK, CameraSelection, breathingMetrics, decodeMetrics } =
+      await import('@smartspectra/node-sdk');
+    if (ticket !== generation) return;
+    const session = new SmartSpectraSDK({
+      apiKey: process.env.SMARTSPECTRA_API_KEY,
+      requestedMetrics: breathingMetrics,
+      enableTelemetry: false,
+    });
+    sdk = session;
+    session.on('metrics', (buffer) => {
+      if (sdk !== session) return;
+      const rate = readBreathingRate(decodeMetrics(buffer));
+      if (rate !== null) broadcast({ status: 'live', rate, message: 'Live SmartSpectra breathing signal.' });
+    });
+    session.on('validationStatus', () => {
+      if (sdk === session && state.rate === null)
+        broadcast({ status: 'starting', message: 'Waiting for a usable signal. Keep your upper body in view and use even lighting.' });
+    });
+    session.on('error', () => {
+      if (sdk === session) {
+        void stop().then(() => broadcast({ status: 'error', rate: null, message: 'SmartSpectra could not read the camera. Check the key, camera permission and lighting.' }));
+      }
+    });
+    session.useCamera(CameraSelection.default);
+    session.start();
+  } catch {
+    await stop();
+    broadcast({ status: 'error', rate: null, message: 'Unable to start SmartSpectra. Check SDK installation, API key and camera access.' });
+  } finally {
+    starting = false;
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  const allowedHosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
+  if (!allowedHosts.has(req.headers.host)) {
+    res.writeHead(403).end();
+    return;
+  }
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'");
+  const path = new URL(req.url, 'http://' + req.headers.host).pathname;
+  if (req.method === 'GET' && path === '/events') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    res.write('data: ' + JSON.stringify(state) + '\n\n');
+    clients.add(res);
+    req.on('close', () => clients.delete(res));
+    return;
+  }
+  if (req.method === 'POST' && (path === '/start' || path === '/stop')) {
+    if (req.headers.origin !== 'http://' + req.headers.host ||
+        req.headers['content-type'] !== 'application/json') {
+      res.writeHead(403).end();
+      return;
+    }
+    if (path === '/start') await start(); else await stop();
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(state));
+    return;
+  }
+  const asset = req.method === 'GET' && assets.get(path);
+  if (!asset) { res.writeHead(404).end(); return; }
+  try {
+    const body = await readFile(new URL(asset[0], import.meta.url));
+    res.writeHead(200, { 'Content-Type': asset[1], 'Cache-Control': 'no-store' }).end(body);
+  } catch { res.writeHead(500).end(); }
+});
+
+server.listen(port, host, () => console.log('PaceCanvas is available at http://' + host + ':' + port));
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, async () => {
+    await stop();
+    for (const client of clients) client.end();
+    server.close(() => process.exit(0));
+  });
+}

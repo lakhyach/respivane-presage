@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101b24">
+  <title>PaceCanvas — Rhythm Loom</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="PaceCanvas home"><span class="mark">◈</span><span>PaceCanvas<small>INTERACTIVE STUDIO</small></span></a>
+    <span class="edition">SMARTSPECTRA LAB <i></i> 01 / RHYTHM LOOM</span>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">GENERATIVE EXPERIENCE / 001</p><h1>Rhythm Loom</h1>
+      <p class="subtitle">A living pattern shaped by your breathing rhythm. Catch the moving beat to weave a new layer.</p></div>
+      <div class="badge"><span class="dot"></span><span id="connection">CAMERA OFF</span></div>
+    </section>
+    <section class="studio" aria-label="Rhythm loom workspace">
+      <div class="art">
+        <div class="art-top"><span>FIG. 01 &nbsp; / &nbsp; LIVE FIELD</span><span id="mode">IDLE</span></div>
+        <canvas id="canvas" width="1200" height="760" aria-label="Generative rhythm visualization"></canvas>
+        <div class="art-bottom"><span>RHYTHM FIELD</span><span>● &nbsp; SYNTHESIS ENGINE</span></div>
+      </div>
+      <aside class="panel">
+        <p class="eyebrow">SESSION CONTROL</p>
+        <h2>Signal console</h2>
+        <div class="reading"><span>BREATHING RATE</span><strong id="rate">—</strong><small>breaths / min</small></div>
+        <p id="message" role="status">Camera is off. Start a preview or give camera consent for a live session.</p>
+        <button id="consent" class="primary">Start live session <b>↗</b></button>
+        <button id="preview" class="secondary">Preview with sample rhythm</button>
+        <hr>
+        <div class="score"><span>WOVEN BANDS</span><strong id="score">00</strong></div>
+        <p id="feedback" role="status">Catch the ring at the center of its cycle.</p>
+        <button id="weave" class="secondary" disabled>Weave a band <kbd>Space</kbd></button>
+        <button id="record" class="secondary" disabled>Record live demo</button>
+        <button id="stop" class="text" disabled>End session</button>
+      </aside>
+    </section>
+    <footer><span>PACE / CANVAS</span><p>General interactive experience. No diagnosis or medical decisions. Camera starts only with your consent.</p></footer>
+  </main>
+  <dialog id="dialog">
+    <form method="dialog">
+      <p class="eyebrow">CAMERA CONSENT</p><h2>Start a live session?</h2>
+      <p>SmartSpectra will access your local camera to estimate breathing rate. This app uses the latest rate in memory to animate the canvas. It does not save video or readings. SDK telemetry is disabled. Your API key is used to authenticate with Presage.</p>
+      <label><input id="agree" type="checkbox"> I consent to camera use for this session.</label>
+      <div class="actions"><button value="cancel" class="secondary">Cancel</button><button id="confirm" value="start" class="primary" disabled>Start camera</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
