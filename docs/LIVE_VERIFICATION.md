@@ -6,6 +6,6 @@ On December 22, a subsequent local camera run also verified the relative chest t
 
 The refreshed, visually reviewed demo is `recordings/Respivane-SmartSpectra-Demo-v2.mp4` locally. It includes the consent screen, SDK integration excerpt, live relative trace, field dispersion, reassembly and a successful weave. The earlier `Respivane-SmartSpectra-Demo.mp4` remains available. Both show live readings and exclude camera footage and API keys.
 
-The latest trace-shaped band, undo and PNG export were exercised in an isolated browser with a test fixture. Subsequent live-camera attempts did not obtain a usable signal before timeout. The v2 recording predates these changes, so a fresh live recording is recommended for the final submission.
+The trace-shaped band, undo and PNG export were exercised in an isolated browser with a test fixture. A later live-camera retry on December 22 obtained a SmartSpectra signal after approximately 25 seconds and successfully captured a trace-shaped band. The new `recordings/Respivane-SmartSpectra-Demo-v3.mp4` shows consent, the SDK pipeline, live signal, field dispersion, reassembly and weaving. The camera session was stopped after capture. The visually reviewed video is 23 seconds, 1080p, and contains no camera footage or API key.
 
 Recordings and local production tools are ignored by Git. The demo has not been uploaded or submitted. Before publishing, review the footage for personal information and upload it to an accessible video host. Include its link and the public repository in the DEV submission.
